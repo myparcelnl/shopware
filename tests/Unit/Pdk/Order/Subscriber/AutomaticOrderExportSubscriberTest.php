@@ -24,9 +24,10 @@ use Shopware\Core\System\StateMachine\Event\StateMachineTransitionEvent;
  */
 
 /**
- * A transition of $entityName into $state, as Shopware dispatches it.
+ * A transition of $entityName into $state, as Shopware dispatches it. The
+ * transition runs in the live version unless $context says otherwise.
  */
-function orderTransitionEvent(string $entityName, string $state): StateMachineTransitionEvent
+function orderTransitionEvent(string $entityName, string $state, ?Context $context = null): StateMachineTransitionEvent
 {
     $from = new StateMachineStateEntity();
     $from->setTechnicalName('open');
@@ -39,7 +40,7 @@ function orderTransitionEvent(string $entityName, string $state): StateMachineTr
         Entities::ORDER_ID,
         $from,
         $to,
-        Context::createDefaultContext()
+        $context ?? Context::createDefaultContext()
     );
 }
 
@@ -89,6 +90,16 @@ it('exports the order that enters the state set for automatic export', function 
     exportSubscriber()->onTransition(orderTransitionEvent(OrderDefinition::ENTITY_NAME, 'in_progress'));
 
     expect($actions->calls)->toBe(automaticExportCall());
+});
+
+it('does not export the live order when a draft version of it changes state', function () {
+    $actions = AutomaticExport::boot();
+    $draft   = Context::createDefaultContext()->createWithVersionId(Entities::id());
+
+    // The merchant can still discard the draft, and the export reads the live order.
+    exportSubscriber()->onTransition(orderTransitionEvent(OrderDefinition::ENTITY_NAME, 'in_progress', $draft));
+
+    expect($actions->calls)->toBe([]);
 });
 
 it('leaves the transitions of other entities alone', function () {

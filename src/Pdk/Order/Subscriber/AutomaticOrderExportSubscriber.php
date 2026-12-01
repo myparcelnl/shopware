@@ -9,6 +9,7 @@ use MyParcel\Shopware\Pdk\PdkInitializer;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Cart\Event\CheckoutOrderPlacedEvent;
 use Shopware\Core\Checkout\Order\OrderDefinition;
+use Shopware\Core\Defaults;
 use Shopware\Core\System\StateMachine\Event\StateMachineTransitionEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Throwable;
@@ -17,7 +18,8 @@ use Throwable;
  * Starts the automatic export when an order reaches the state the merchant set
  * for it: a new order from the checkout, and every later state change, in the
  * admin or through the PDK itself. The transitions of order deliveries and
- * order transactions are left out.
+ * order transactions are left out, and so are transitions on a draft version
+ * of an order.
  *
  * A failed export does not stop the order: the merchant sees the order without
  * a shipment and can export it by hand.
@@ -49,7 +51,11 @@ final class AutomaticOrderExportSubscriber implements EventSubscriberInterface
      */
     public function onTransition(StateMachineTransitionEvent $event): void
     {
-        if (OrderDefinition::ENTITY_NAME !== $event->getEntityName()) {
+        if (OrderDefinition::ENTITY_NAME !== $event->getEntityName()
+            // A transition on a draft version must not export the live order:
+            // the merchant can still discard the draft.
+            || Defaults::LIVE_VERSION !== $event->getContext()->getVersionId()
+        ) {
             return;
         }
 
