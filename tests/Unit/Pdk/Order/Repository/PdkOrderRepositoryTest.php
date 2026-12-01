@@ -28,6 +28,7 @@ use MyParcelNL\Pdk\Storage\MemoryCacheStorage;
 use Shopware\Core\Checkout\Order\OrderCollection;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
+use Shopware\Core\Framework\Uuid\Uuid;
 use function MyParcelNL\Pdk\Tests\factory as pdkFactory;
 
 beforeEach(fn () => TestPdk::boot());
@@ -198,6 +199,28 @@ it('keeps the stored copy of a shipment that the api changed later', function ()
         ['barcode' => 'STORED', 'modified' => '2026-11-09 10:05:00'],
         ['barcode' => 'INCOMING', 'modified' => '2026-11-09 10:00:00']
     ))->toBe('STORED');
+});
+
+it('deletes a shipment that the merchant deleted, also when a webhook saved a newer copy', function () {
+    $rowId      = Uuid::fromStringToHex(Entities::ORDER_ID . '.101');
+    $shipments  = FakeEntityRepository::with(Entities::shipment(Entities::ORDER_ID, 0, ['id' => 101], $rowId));
+    $orders     = FakeEntityRepository::with(Entities::order([
+        'shipments' => [['id' => 101, 'carrier' => 'POSTNL', 'modified' => '2026-11-09 10:05:00']],
+    ]));
+    $repository = orderRepository($orders, null, $shipments);
+    $order      = $repository->find(Entities::ORDER_ID);
+
+    // The delete action read the shipment before the webhook saved the newer copy.
+    $order->shipments = new ShipmentCollection([[
+        'id'       => 101,
+        'carrier'  => 'POSTNL',
+        'modified' => '2026-11-09 10:00:00',
+        'deleted'  => '2026-11-09 10:06:00',
+    ]]);
+    $repository->update($order);
+
+    expect($shipments->deletes)->toBe([['id' => $rowId]])
+        ->and($shipments->upserts)->toBe([]);
 });
 
 it('takes the incoming copy of a shipment that is as new or newer', function (array $stored, array $incoming) {

@@ -315,6 +315,8 @@ final class PdkOrderRepository extends AbstractPdkOrderRepository
      * OrderDataWriter deletes their rows. An incoming copy replaces the stored copy
      * with the same id, unless the stored copy is newer: another request (for
      * example a shipment webhook) can have saved it after this request read it.
+     * A copy that the PDK marked deleted always replaces the stored copy: the
+     * merchant deleted the shipment, and a newer status does not undo that.
      */
     private function mergeShipments(ShipmentCollection $stored, ShipmentCollection $incoming): ShipmentCollection
     {
@@ -332,7 +334,10 @@ final class PdkOrderRepository extends AbstractPdkOrderRepository
         foreach ($incoming as $shipment) {
             if (null === $shipment->id) {
                 $withoutId[] = $shipment;
-            } elseif (! isset($byId[$shipment->id]) || ! self::isNewer($byId[$shipment->id], $shipment)) {
+            } elseif (null !== $shipment->deleted
+                || ! isset($byId[$shipment->id])
+                || ! self::isNewer($byId[$shipment->id], $shipment)
+            ) {
                 $byId[$shipment->id] = $shipment;
             }
         }
