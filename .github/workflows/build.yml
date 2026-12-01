@@ -111,8 +111,8 @@ jobs:
 
           shopware-cli extension package . "${args[@]}"
 
-      # Only the checks of the package itself: metadata, structure, the admin
-      # and storefront sources and the Symfony XML. Left out:
+      # Only the checks of the package itself: metadata, structure, and the
+      # admin and storefront sources. Left out:
       # - phpstan: shopware-cli installs the dependencies of the plug-in next to
       #   Shopware, and the PDK needs psr/container 1 where Shopware needs 2.
       #   That conflict is why the vendor is scoped. The analyse workflow runs
