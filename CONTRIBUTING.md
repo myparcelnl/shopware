@@ -97,15 +97,15 @@ run setup steps 1 to 3 and step 5 without `theme:compile`, and then:
 
 ```shell
 shopware-cli extension package . --disable-git --output-directory dist
-shopware-cli extension validate dist/MyParcelShopware.zip --exclude phpstan,php-cs-fixer
+shopware-cli extension validate dist/MyParcelShopware.zip --only builtin,eslint,stylelint,storefront-twig,symfony-xml
 ```
 
 `.shopware-extension.yml` tells shopware-cli what to build and what to leave
 out. `--disable-git` packs the working copy, so the zip has the built files.
-Validate without PHPStan: shopware-cli installs the dependencies next to
-Shopware, and they conflict. That conflict is why the vendor is scoped. Validate
-without php-cs-fixer too: it checks the code style of Shopware, which this
-repository does not follow.
+The validation leaves PHPStan out: shopware-cli installs the dependencies next
+to Shopware, and they conflict. That conflict is why the vendor is scoped. It
+also leaves out php-cs-fixer, prettier and rector: they check the code style of
+Shopware, which this repository does not follow.
 
 ## Working on the PDK
 
