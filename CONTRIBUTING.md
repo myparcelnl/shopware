@@ -39,17 +39,17 @@ directory name.
    pnpm build:pdk
    ```
 
-4. Build the Shopware admin module, from the shop root. Do not use
-   `bin/build-administration.sh`: in this container it runs `npm ci` in the
-   plug-in, which uses pnpm, and fails.
+4. Build the Shopware admin module:
 
    ```shell
-   bin/console bundle:dump && bin/console feature:dump
-   cd vendor/shopware/administration/Resources/app/administration
-   npm install --prefer-offline --omit=dev
-   PROJECT_ROOT=/var/www/html SHOPWARE_ADMIN_BUILD_ONLY_EXTENSIONS=1 npm run build
-   cd /var/www/html && bin/console assets:install
+   shopware-cli extension build .
    ```
+
+   shopware-cli builds the module with esbuild, as
+   `.shopware-extension.yml` tells it. It needs no Shopware sources and no npm.
+   Run step 2 first: when `node_modules` does not exist, shopware-cli runs
+   `npm install` in the plug-in, which uses pnpm. Do not use
+   `bin/build-administration.sh` either: it runs `npm ci` in the plug-in.
 
 5. Build the checkout script, then compile the theme, which copies the script to
    the shop:
@@ -83,6 +83,27 @@ pnpm test:storefront
 - The PHPStan baseline in `phpstan-baseline.php` is empty. Fix what PHPStan
   reports, and do not add to the baseline.
 - `pnpm test:pdk:coverage` runs the JS tests with coverage, as CI does.
+
+## Releases
+
+release-please keeps a release pull request open on `main`. It sets the
+version in `composer.json` and `package.json` and writes the changelog from the
+commits. When you merge it, the release workflow builds the zip and adds it to
+the GitHub release. Each pull request also gets a zip, in the artifacts of the
+`⚙️ On pull request` run.
+
+The build is in `.github/workflows/build.yml`. To make the same zip locally,
+run setup steps 1 to 3 and step 5 without `theme:compile`, and then:
+
+```shell
+shopware-cli extension package . --disable-git --output-directory dist
+shopware-cli extension validate dist/MyParcelShopware.zip --exclude phpstan
+```
+
+`.shopware-extension.yml` tells shopware-cli what to build and what to leave
+out. `--disable-git` packs the working copy, so the zip has the built files.
+Validate without PHPStan: shopware-cli installs the dependencies next to
+Shopware, and they conflict. That conflict is why the vendor is scoped.
 
 ## Working on the PDK
 
