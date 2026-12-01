@@ -115,10 +115,14 @@ jobs:
       # plug-in next to Shopware, and the PDK needs psr/container 1 where
       # Shopware needs 2. That conflict is why the vendor is scoped. The
       # analyse workflow runs PHPStan against the scoped vendor.
+      #
+      # php-cs-fixer is left out: without a configuration of its own, it checks
+      # the code style of Shopware, which this repository does not follow. Code
+      # style does not change what a shop installs.
       - name: 'Validate the zip'
         shell: bash
         #language=bash
-        run: shopware-cli extension validate "dist/$ZIP_NAME" --exclude phpstan --format github --no-interaction
+        run: shopware-cli extension validate "dist/$ZIP_NAME" --exclude phpstan,php-cs-fixer --format github --no-interaction
 
       - uses: actions/upload-artifact@v7
         with:
