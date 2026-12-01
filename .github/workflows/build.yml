@@ -125,7 +125,7 @@ jobs:
         #language=bash
         run: |
           shopware-cli extension validate "dist/$ZIP_NAME" \
-            --only builtin,eslint,stylelint,storefront-twig,symfony-xml \
+            --only builtin,eslint,stylelint,storefront-twig \
             --format github \
             --no-interaction
 

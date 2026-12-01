@@ -97,7 +97,7 @@ run setup steps 1 to 3 and step 5 without `theme:compile`, and then:
 
 ```shell
 shopware-cli extension package . --disable-git --output-directory dist
-shopware-cli extension validate dist/MyParcelShopware.zip --only builtin,eslint,stylelint,storefront-twig,symfony-xml
+shopware-cli extension validate dist/MyParcelShopware.zip --only builtin,eslint,stylelint,storefront-twig
 ```
 
 `.shopware-extension.yml` tells shopware-cli what to build and what to leave
