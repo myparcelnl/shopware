@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shopware/shopware-cli/main/internal/extension/config_schema.json
+#
+# Configuration for `shopware-cli extension package`, which makes the release
+# zip. The release workflow runs the pnpm builds and bin/scope.sh before it,
+# so shopware-cli only builds the Shopware admin module and packs the result.
+# CONTRIBUTING.md tells how to make the zip locally.
+
+# Keeps the defaults of shopware-cli at the date we tested the build with.
+compatibility_date: '2026-02-11'
+
+build:
+  # shopware/core is in require-dev, so shopware-cli finds no constraint in
+  # require. It needs one to pick the Shopware version it builds against.
+  shopwareVersionConstraint: '~6.7.0'
+
+  zip:
+    # bin/scope.sh makes the vendor directory. The install of shopware-cli
+    # would put an unscoped vendor in the zip.
+    composer:
+      enabled: false
+
+    assets:
+      enabled: true
+      # Builds the admin module without a checkout of the Shopware admin.
+      enable_es_build_for_admin: true
+
+    pack:
+      # These run after the excludes below are removed, so the script runs from
+      # the source folder.
+      before_hooks:
+        - php "$ORIGINAL_EXTENSION_DIR/bin/release-composer-json.php" composer.json
+        - find src/Resources/app/administration -name '*.spec.js' -delete
+
+      excludes:
+        paths:
+          # Without package.json, bin/build-administration.sh in a shop does
+          # not run npm ci in the plug-in. The shop uses the built assets.
+          - package.json
+          - pnpm-lock.yaml
+          - pnpm-workspace.yaml
+          - .npmrc
+          - node_modules
+          - pdk.config.js
+          # Sources of the bundles that Vite builds. The built files are in
+          # src/Resources/public/pdk and src/Resources/app/storefront/dist.
+          - src/Resources/app/pdk
+          - src/Resources/app/storefront/src
+          - src/Resources/app/storefront/tsconfig.json
+          - src/Resources/app/storefront/vite.config.ts
+          # The pack hook changes composer.json, so the lock no longer matches
+          # it. The shop reads the installed packages from vendor/composer.
+          - composer.lock
+          # Development and CI files
+          - .tmp
+          - .superpowers
+          - bin
+          - tests
+          - coverage
+          - junit
+          - .phpunit.cache
+          - phpunit.xml
+          - phpstan-baseline.php
+          - scoper.inc.php
+          - scoper.vendor.inc.php
+          - codecov.yml
+          - AGENTS.md
+          - CONTRIBUTING.md
+          - release-please-config.json
+          - .release-please-manifest.json
