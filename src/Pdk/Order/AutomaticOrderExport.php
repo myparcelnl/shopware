@@ -7,13 +7,18 @@ namespace MyParcel\Shopware\Pdk\Order;
 use MyParcel\Shopware\Pdk\Http\PdkHttpBridge;
 use MyParcelNL\Pdk\App\Action\Backend\Order\ExportOrderAction;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
+use MyParcelNL\Pdk\App\Order\Contract\PdkOrderRepositoryInterface;
 use MyParcelNL\Pdk\Facade\Actions;
+use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcelNL\Pdk\Facade\Settings;
 use MyParcelNL\Pdk\Settings\Model\OrderSettings;
 
 /**
  * Exports an order when it enters the order state that the order settings set
  * for automatic export (processDirectly). The PDK must be booted.
+ *
+ * An order without a deliverable line, such as an order with only digital
+ * products, is not exported.
  *
  * The PDK does not export an order that it exported automatically before. The
  * export can change the order state itself, which calls this class again in
@@ -48,6 +53,15 @@ final class AutomaticOrderExport
         $this->inProgress[$orderId] = true;
 
         try {
+            /** @var PdkOrderRepositoryInterface $orders */
+            $orders = Pdk::get(PdkOrderRepositoryInterface::class);
+
+            // The PDK exports an order without checking that it has anything to
+            // ship, so an order with only digital products stops here.
+            if (! $orders->get($orderId)->isDeliverable()) {
+                return;
+            }
+
             // Build the request from the saved order only. A request from the
             // globals carries the body of the customer's checkout request, and
             // the export applies the order fields in that body.

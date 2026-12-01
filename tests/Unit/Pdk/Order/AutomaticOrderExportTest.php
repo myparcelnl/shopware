@@ -32,6 +32,22 @@ it('exports with a request of its own, so the body of the current request does n
         ->and($actions->requests[0]->getContent())->toBe('');
 });
 
+it('does not export an order with only digital products', function () {
+    $actions = AutomaticExport::boot('in_progress', [false]);
+
+    (new AutomaticOrderExport())->onOrderState(Entities::ORDER_ID, 'in_progress');
+
+    expect($actions->calls)->toBe([]);
+});
+
+it('exports an order with a digital and a physical product', function () {
+    $actions = AutomaticExport::boot('in_progress', [false, true]);
+
+    (new AutomaticOrderExport())->onOrderState(Entities::ORDER_ID, 'in_progress');
+
+    expect($actions->calls)->toHaveCount(1);
+});
+
 it('does not export the order when it enters another state', function () {
     $actions = AutomaticExport::boot();
 
