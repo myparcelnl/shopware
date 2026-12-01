@@ -1,0 +1,119 @@
+name: '📦 Build plug-in zip'
+
+# Makes the zip that a shop installs: the plug-in folder as the root folder,
+# the built admin and storefront assets, the translations and a scoped vendor
+# directory. The pnpm files are not in it, so bin/build-administration.sh in a
+# shop does not run npm ci in the plug-in. .shopware-extension.yml says what
+# shopware-cli builds and leaves out.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Ref to build'
+        type: string
+        required: false
+        default: ${{ github.ref }}
+      version:
+        description: 'Version to put in composer.json of the zip. Empty keeps the version in the repository.'
+        type: string
+        required: false
+        default: ''
+    outputs:
+      artifact:
+        description: 'Name of the uploaded artifact that holds the zip'
+        value: ${{ jobs.build.outputs.artifact }}
+
+env:
+  ZIP_NAME: 'MyParcelShopware.zip'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    outputs:
+      artifact: 'plugin-zip'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      # Installs pnpm, the Node.js version from devEngines and the dependencies.
+      # shopware-cli does not run its own npm install when node_modules exists.
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+
+      # The translations and the admin snippets are not in git.
+      - name: 'Import the translations'
+        shell: bash
+        #language=bash
+        run: pnpm translations:import
+
+      - name: 'Build the PDK admin app and the checkout script'
+        shell: bash
+        #language=bash
+        run: |
+          pnpm build:pdk
+          pnpm build:storefront
+
+      # This step only gives the image tag. composer scope (next step) installs
+      # its own vendor/ and discards what this step installs. The install still
+      # runs, so it needs COMPOSER_IGNORE_PLATFORM_REQ too: without it, the
+      # install fails on ext-zip and ext-gd before the image tag comes out.
+      - uses: myparcelnl/actions/composer-install@v6
+        id: setup
+        env:
+          COMPOSER_IGNORE_PLATFORM_REQ: 'ext-*,lib-*'
+        with:
+          php-version: '8.2'
+
+      # The plug-in cannot boot from an unscoped vendor/. ghcr.io/myparcelnl/php-xd
+      # has no ext-zip or ext-gd, so the platform requirements are ignored here
+      # too.
+      - name: 'Scope the vendor directory'
+        env:
+          IMAGE: ${{ steps.setup.outputs.image }}
+        shell: bash
+        #language=bash
+        run: |
+          docker run -t \
+            --volume $PWD:/app \
+            --env COMPOSER_IGNORE_PLATFORM_REQ='ext-*,lib-*' \
+            $IMAGE \
+            composer scope
+
+      - uses: shopware/shopware-cli-action@v3
+        with:
+          version: '0.22.0'
+
+      # --disable-git packs the working copy: a clean checkout has none of the
+      # files that the steps above built.
+      - name: 'Build the admin module and pack the zip'
+        env:
+          VERSION: ${{ inputs.version }}
+        shell: bash
+        #language=bash
+        run: |
+          args=(--disable-git --output-directory dist --filename "$ZIP_NAME" --no-interaction)
+
+          if [[ -n "$VERSION" ]]; then
+            args+=(--overwrite-version "$VERSION")
+          fi
+
+          shopware-cli extension package . "${args[@]}"
+
+      # PHPStan is left out: shopware-cli installs the dependencies of the
+      # plug-in next to Shopware, and the PDK needs psr/container 1 where
+      # Shopware needs 2. That conflict is why the vendor is scoped. The
+      # analyse workflow runs PHPStan against the scoped vendor.
+      - name: 'Validate the zip'
+        shell: bash
+        #language=bash
+        run: shopware-cli extension validate "dist/$ZIP_NAME" --exclude phpstan --format github --no-interaction
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: 'plugin-zip'
+          path: dist/${{ env.ZIP_NAME }}
+          if-no-files-found: error
