@@ -1,0 +1,36 @@
+name: '💨 Smoke test'
+
+# Installs the zip of the build workflow on a new shop with the latest
+# Shopware 6.7, and checks that the plug-in boots. bin/smoke-test.sh says why
+# the unit tests cannot run on that version.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Ref to take bin/smoke-test.sh from'
+        type: string
+        required: false
+        default: ${{ github.ref }}
+      artifact:
+        description: 'Name of the artifact that holds MyParcelShopware.zip'
+        type: string
+        required: true
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+
+      - name: 'Install the zip on the latest Shopware 6.7'
+        shell: bash
+        #language=bash
+        run: bin/smoke-test.sh dist/MyParcelShopware.zip

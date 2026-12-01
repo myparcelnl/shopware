@@ -29,3 +29,11 @@ jobs:
     secrets: inherit
     with:
       ref: ${{ github.ref }}
+
+  smoke-test:
+    needs: build
+    uses: ./.github/workflows/smoke-test.yml
+    secrets: inherit
+    with:
+      ref: ${{ github.ref }}
+      artifact: ${{ needs.build.outputs.artifact }}
