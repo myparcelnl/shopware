@@ -2,8 +2,8 @@
 
 [![Latest stable release](https://img.shields.io/github/v/release/myparcelnl/shopware?labelColor=white&label=Latest%20release)](https://github.com/myparcelnl/shopware/releases/latest)
 
-MyParcel plug-in for Shopware 6.7 and up, built on the
-[MyParcel PDK](https://github.com/myparcelnl/pdk).
+Create MyParcel shipments and labels from your Shopware orders, and show the
+MyParcel delivery options in your checkout. For Shopware 6.7 and up.
 
 > **Status: under construction.** This plug-in is being built as part of epic
 > [INT-1748](https://myparcelnl.atlassian.net/browse/INT-1748). It is not
@@ -14,82 +14,92 @@ MyParcel plug-in for Shopware 6.7 and up, built on the
 
 ## Requirements
 
-|          |                                                   |
-| -------- | ------------------------------------------------- |
-| Shopware | 6.7.12 or newer                                   |
-| PHP      | 8.2 – 8.5                                         |
-| Node.js  | 24, version 24.21 or later (only to build assets) |
-| pnpm     | 12, version 12.11 or later (only to build assets) |
+|          |                 |
+| -------- | --------------- |
+| Shopware | 6.7.12 or newer |
+| PHP      | 8.2 – 8.5       |
 
-Do not install Volta: its `yarn` does not go through corepack, so the `packageManager` field in `package.json` does not stop it.
+## Installation
 
-## Contributing
+1. Download `MyParcelShopware.zip` from the
+   [latest release](https://github.com/myparcelnl/shopware/releases/latest).
+   Do not use the "Source code" zip: it has no built files and no dependencies.
+2. In the admin, go to Extensions → My extensions and click "Upload extension".
+   Select the zip.
+3. Click "Install" next to MyParcel, and then activate it.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup of a development environment,
-the checks and where code goes.
+To install from the console instead, extract the zip into `custom/plugins`, so
+that you get `custom/plugins/MyParcelShopware`. Then run, from the shop root:
+
+```shell
+bin/console plugin:refresh
+bin/console plugin:install --activate MyParcelShopware
+bin/console cache:clear
+```
+
+To update, upload the zip of the new release in the same way, and click
+"Update".
+
+Do you use the old plug-in, for Shopware 6.5 and 6.6? Read
+[Moving from the old plug-in](docs/moving-from-the-old-plugin.md) first.
 
 ## Connecting a MyParcel account
 
 Open Settings → Extensions → MyParcel in the admin, or "Open extension" in the
-context menu of the plug-in in the extension list, and enter the API key there. A user needs the
-"Use MyParcel" permission (Settings → Users & permissions → Roles → Detailed
-privileges); an admin user has it.
+context menu of the plug-in in the extension list. Enter your API key there. You
+find the key in your MyParcel account.
 
-The key can also be set from the console. It is validated when it is saved:
+A user needs the "Use MyParcel" permission (Settings → Users & permissions →
+Roles → Detailed privileges). An admin user has it.
+
+You can also set the key from the console. The plug-in checks the key when it
+saves it:
 
 ```shell
 read -rs MYPARCEL_API_KEY && export MYPARCEL_API_KEY
-docker compose exec -e MYPARCEL_API_KEY web bin/console myparcel:account:update --acceptance
+bin/console myparcel:account:update
 unset MYPARCEL_API_KEY
-docker compose exec web bin/console myparcel:account:show
+bin/console myparcel:account:show
 ```
 
-These commands run on the host, from the docker-shopware root. `-e MYPARCEL_API_KEY`
-without `=value` copies the variable from your shell, so the key is not on a
-command line, in `ps` or in the shell history.
+`read -rs` keeps the key off the command line and out of the shell history.
+`myparcel:account:show` never prints the key. A Belgian account uses
+SendMyParcel automatically.
 
-Leave out `--acceptance` to use the production API. A Belgian account runs on
-the SendMyParcel proposition automatically. `myparcel:account:show` never prints
-the key.
-
-Settings and the account are stored installation-wide in `system_config`, under
-`MyParcelShopware.pdk.*`.
+The settings and the account apply to the whole installation, for all sales
+channels.
 
 ## Product settings
 
-The MyParcel settings of a product are custom fields named `myparcel_*`, in the
-custom field set `myparcel_product`. `ProductCustomFieldSet` creates the set on
-install and brings it in line with the PDK's product settings on every plug-in
-update. Uninstalling without "keep user data" removes the set and the values of
-its fields from every product.
-
-The set has no relation to the product entity, so the fields do not show in the
-"Custom fields" card of the product page.
-The "MyParcel" tab of the product page shows these settings, with its own
-settings for each variant. The settings stay on the page while the merchant opens
-another tab. The Shopware Save submits the changed settings to the PDK first, then
-saves the product without the `myparcel_*` fields, so it cannot write old values
-back.
+The "MyParcel" tab of the product page shows the MyParcel settings of a product,
+such as the package type and the country of origin. Each variant has its own
+settings. The changes save with the "Save" button of the product.
 
 ## Checkout
 
 The delivery options show on the checkout confirm page, below the shipping
-methods. The consumer gets them when:
+methods. The consumer sees them when:
 
-- "Enable delivery options" in the checkout settings is on, or was never saved;
-- the cart has deliverable products, and no product has the delivery options
+- "Enable delivery options" in the checkout settings is on. It is on until you
+  turn it off;
+- the cart has products to deliver, and no product has the delivery options
   turned off;
-- the merchant linked a package type to the chosen shipping method, in
-  "Allowed shipping methods" of the checkout settings.
+- you linked a package type to the chosen shipping method, in "Allowed shipping
+  methods" of the checkout settings.
 
-The plug-in creates no shipping methods.
+The plug-in creates no shipping methods. Use your own, and link them in the
+checkout settings.
 
 Each fee of the chosen delivery options is a separate line in the cart, with the
 tax rules of the shipping costs. The pickup discount never makes the shipping
 costs negative, also not after a free-shipping promotion.
 
-The "Custom CSS" of the checkout settings goes in a `<style>` element in the
-wrapper of the delivery options.
+The "Custom CSS" of the checkout settings applies to the delivery options.
+
+For a pickup point, the shipping address of the order stays the address of the
+consumer. The pickup point is in the MyParcel data of the order.
+
+### Custom themes
 
 The checkout script finds the line items, the totals, the order form, the
 order hash and the order button by the class names and ids of the default
@@ -108,18 +118,13 @@ build of the script. Give only the selectors that differ:
 The keys are `products`, `summary`, `form`, `hash` (inside the form) and
 `submit`.
 
-The plug-in stores the choice in `myparcel_order_data` with the order. The
-shipping address of the order stays the consumer's address, also for a pickup
-point.
-
 ## Tracking codes
 
 When a shipment gets a barcode, the plug-in adds it to the tracking codes of the
 order delivery. That is the delivery that the shipping address comes from.
 Shopware shows these codes in the admin and in the customer account, with the
 tracking URL of the shipping method. The plug-in removes the barcode of a deleted
-shipment and keeps the codes that the merchant entered. A return shipment adds
-no code.
+shipment and keeps the codes that you entered. A return shipment adds no code.
 
 The default mail templates of Shopware do not show tracking codes. To show them
 in a mail, add this to the template:
@@ -132,31 +137,13 @@ in a mail, add this to the template:
 {% endfor %}
 ```
 
-## Routes
+## Support
 
-The plug-in sends several kinds of requests to the PDK:
+Contact [MyParcel support](https://www.myparcel.nl/services/contact/). Send the
+log of the plug-in with your question: `var/log/myparcel_prod-<date>.log` in the
+shop root.
 
-| Route                          | Used by          | Access                                     |
-| ------------------------------ | ---------------- | ------------------------------------------ |
-| `/api/_action/myparcel/pdk`    | Admin app        | Admin API token with `myparcel:access`     |
-| `/api/_action/myparcel/view`   | Admin module     | Admin API token with `myparcel:access`     |
-| `/myparcel/pdk`                | Checkout         | Storefront, also via XMLHttpRequest        |
-| `/myparcel/delivery-options`   | Checkout         | Storefront, XMLHttpRequest, POST only      |
-| `/api/myparcel/webhook/{hash}` | MyParcel webhook | Public; only the stored hash is accepted   |
+## Contributing
 
-The view route returns the PDK markup of one admin screen (`?view=pluginSettings`)
-as JSON, with the URLs of the PDK admin app. The Shopware admin is a single-page
-app, so no PHP page holds that markup. Some screens need a context: `orderIds[]`
-for the order list, `orderId` for the order detail and `productId` for the product
-detail.
-
-A webhook with a missing or wrong hash gets `404`. Until the webhooks are
-registered at MyParcel, no hash is stored, and every webhook gets `404`.
-
-`src/Pdk/Http/PdkHttpBridge.php` is the only class that converts between
-Shopware's Symfony classes and the `_MyParcel`-scoped copies in the PDK.
-
-## Logging
-
-The plug-in writes to its own Monolog channel, `myparcel`, which lands in
-`var/log/myparcel_<env>-<date>.log`. Level `info` by default, `debug` in dev.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development environment, the
+checks, the releases and how the plug-in works inside.

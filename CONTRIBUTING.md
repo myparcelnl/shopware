@@ -3,8 +3,20 @@
 This document tells you how to get the plug-in running and how to add code to
 it. The scripts in `bin/` explain in their headers how they work.
 
-Unless a step says otherwise, run each command in the web container, from the
-plug-in root. The container has the PHP version that the shop and CI use.
+Run the `pnpm` commands on the host, from the plug-in root. The web container
+has no pnpm. Run all other commands in the web container, from the plug-in root,
+unless a step says otherwise. The container has the PHP version that the shop
+and CI use.
+
+## Requirements
+
+|         |                                                   |
+| ------- | ------------------------------------------------- |
+| Node.js | 24, version 24.21 or later                        |
+| pnpm    | 12, version 12.11 or later. It installs Node.js.  |
+
+Do not install Volta: its `yarn` does not go through corepack, so the
+`packageManager` field in `package.json` does not stop it.
 
 ## Setup
 
@@ -51,11 +63,14 @@ directory name.
    `npm install` in the plug-in, which uses pnpm. Do not use
    `bin/build-administration.sh` either: it runs `npm ci` in the plug-in.
 
-5. Build the checkout script, then compile the theme, which copies the script to
-   the shop:
+5. Build the checkout script on the host, then compile the theme in the web
+   container. The theme compile copies the script to the shop:
 
    ```shell
    pnpm build:storefront
+   ```
+
+   ```shell
    bin/console theme:compile
    ```
 
@@ -193,6 +208,75 @@ directories. A Shopware migration is a `MigrationStep` class named
 `YYYY_MM_DD_HHMMSS_<name>.php`. Do not add a PDK migration before
 [INT-2154](https://myparcelnl.atlassian.net/browse/INT-2154) is done: the plug-in
 does not run the PDK installer yet.
+
+## Account from the console
+
+To connect an account in the docker environment, run these commands on the
+host, from the docker-shopware root:
+
+```shell
+read -rs MYPARCEL_API_KEY && export MYPARCEL_API_KEY
+docker compose exec -e MYPARCEL_API_KEY web bin/console myparcel:account:update --acceptance
+unset MYPARCEL_API_KEY
+docker compose exec web bin/console myparcel:account:show
+```
+
+`-e MYPARCEL_API_KEY` without `=value` copies the variable from your shell, so
+the key is not on a command line, in `ps` or in the shell history.
+`--acceptance` uses the acceptance API. Leave it out to use the production API.
+
+The settings and the account are in `system_config`, under
+`MyParcelShopware.pdk.*`.
+
+## Product settings
+
+The MyParcel settings of a product are custom fields named `myparcel_*`, in the
+custom field set `myparcel_product`. `ProductCustomFieldSet` creates the set on
+install and brings it in line with the product settings of the PDK on every
+plug-in update. An uninstall without "keep user data" removes the set and the
+values of its fields from every product.
+
+The set has no relation to the product entity, so the fields do not show in the
+"Custom fields" card of the product page. The "MyParcel" tab shows them. The
+settings stay on the page while the merchant opens another tab. The Shopware
+Save sends the changed settings to the PDK first, then saves the product without
+the `myparcel_*` fields, so it cannot write old values back.
+
+## Order data
+
+The plug-in stores the delivery options of an order, its notes and its shipments
+in its own tables, `myparcel_order_data` and `myparcel_order_shipment`, with an
+extension on the order entity. It uses no custom fields on the order.
+
+## Routes
+
+The plug-in sends these requests to the PDK:
+
+| Route                          | Used by          | Access                                     |
+| ------------------------------ | ---------------- | ------------------------------------------ |
+| `/api/_action/myparcel/pdk`    | Admin app        | Admin API token with `myparcel:access`     |
+| `/api/_action/myparcel/view`   | Admin module     | Admin API token with `myparcel:access`     |
+| `/myparcel/pdk`                | Checkout         | Storefront, also via XMLHttpRequest        |
+| `/myparcel/delivery-options`   | Checkout         | Storefront, XMLHttpRequest, POST only      |
+| `/api/myparcel/webhook/{hash}` | MyParcel webhook | Public; only the stored hash is accepted   |
+
+The view route returns the PDK markup of one admin screen (`?view=pluginSettings`)
+as JSON, with the URLs of the PDK admin app. The Shopware admin is a single-page
+app, so no PHP page holds that markup. Some screens need a context: `orderIds[]`
+for the order list, `orderId` for the order detail and `productId` for the product
+detail.
+
+A webhook with a missing or wrong hash gets `404`. Until the webhooks are
+registered at MyParcel, no hash is stored, and every webhook gets `404`.
+
+`src/Pdk/Http/PdkHttpBridge.php` is the only class that converts between the
+Symfony classes of Shopware and the `_MyParcel`-scoped copies in the PDK.
+
+## Logging
+
+The plug-in writes to its own Monolog channel, `myparcel`. It goes to
+`var/log/myparcel_<env>-<date>.log`, at level `info`, and the shop keeps the
+logs of 14 days. `src/Resources/config/packages/monolog.yaml` sets this.
 
 ## Code conventions
 
