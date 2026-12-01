@@ -83,6 +83,14 @@ jobs:
             $IMAGE \
             composer scope
 
+      # The pack hook and the validation run PHP on the runner, and the
+      # validation tools need PHP 8.2 or newer. Ubuntu 22.04 has 8.1.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: composer
+
       - uses: shopware/shopware-cli-action@v3
         with:
           version: '0.22.0'
