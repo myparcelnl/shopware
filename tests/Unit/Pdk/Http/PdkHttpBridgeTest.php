@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use MyParcel\Shopware\Pdk\Http\PdkHttpBridge;
 use MyParcel\Shopware\Tests\Support\HttpBridgeFactory;
 use MyParcel\Shopware\Tests\Support\RecordingLogger;
 use Psr\Log\LogLevel;
@@ -53,6 +54,15 @@ it('does not copy attributes or files', function () {
 
     expect($converted->attributes->all())->toBe([])
         ->and($converted->files->all())->toBe([]);
+});
+
+it('builds an internal request from the query only, with an empty body', function () {
+    $request = PdkHttpBridge::internalRequest(['action' => 'exportOrders', 'orderIds' => ['1']]);
+
+    expect($request->query->all())->toBe(['action' => 'exportOrders', 'orderIds' => ['1']])
+        ->and($request->request->all())->toBe([])
+        ->and($request->server->all())->toBe([])
+        ->and($request->getContent())->toBe('');
 });
 
 it('returns content, status and headers unchanged', function () {

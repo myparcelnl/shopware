@@ -21,6 +21,17 @@ it('exports the order when it enters the state set for automatic export', functi
     ]]);
 });
 
+it('exports with a request of its own, so the body of the current request does not change the order', function () {
+    $actions = AutomaticExport::boot();
+
+    (new AutomaticOrderExport())->onOrderState(Entities::ORDER_ID, 'in_progress');
+
+    // A request from the globals would carry the body of the customer's
+    // checkout request, and the export applies the order fields in that body.
+    expect($actions->requests)->toHaveCount(1)
+        ->and($actions->requests[0]->getContent())->toBe('');
+});
+
 it('does not export the order when it enters another state', function () {
     $actions = AutomaticExport::boot();
 

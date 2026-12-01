@@ -101,6 +101,18 @@ final class PdkHttpBridge
     }
 
     /**
+     * Builds a PDK request that holds only $query, with an empty body and no
+     * server parameters. Use it for an action that the plugin starts itself, so
+     * the action does not read the current HTTP request.
+     *
+     * @param  array<string, mixed> $query
+     */
+    public static function internalRequest(array $query): PdkRequest
+    {
+        return new PdkRequest($query);
+    }
+
+    /**
      * Attributes hold Shopware objects the PDK cannot use, and no PDK action
      * takes uploads, so neither is copied. The server parameters carry the
      * headers, the method and REQUEST_URI, which the webhook manager compares.

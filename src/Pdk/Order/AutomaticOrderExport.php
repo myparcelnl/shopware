@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MyParcel\Shopware\Pdk\Order;
 
+use MyParcel\Shopware\Pdk\Http\PdkHttpBridge;
+use MyParcelNL\Pdk\App\Action\Backend\Order\ExportOrderAction;
 use MyParcelNL\Pdk\App\Api\Backend\PdkBackendActions;
 use MyParcelNL\Pdk\Facade\Actions;
 use MyParcelNL\Pdk\Facade\Settings;
@@ -46,7 +48,14 @@ final class AutomaticOrderExport
         $this->inProgress[$orderId] = true;
 
         try {
-            Actions::executeAutomatic(PdkBackendActions::EXPORT_ORDERS, ['orderIds' => [$orderId]]);
+            // Build the request from the saved order only. A request from the
+            // globals carries the body of the customer's checkout request, and
+            // the export applies the order fields in that body.
+            Actions::execute(PdkHttpBridge::internalRequest([
+                'action'     => PdkBackendActions::EXPORT_ORDERS,
+                'orderIds'   => [$orderId],
+                'actionType' => ExportOrderAction::TYPE_AUTOMATIC,
+            ]));
         } finally {
             // An export that failed must stay possible later in this request.
             unset($this->inProgress[$orderId]);
