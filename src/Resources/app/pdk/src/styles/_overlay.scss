@@ -106,6 +106,14 @@
     }
   }
 
+  // Forced colors mode removes the shadow, so the menu gets a border as its edge. The modal has a
+  // border already.
+  @media (forced-colors: active) {
+    .mypa-dropdown-menu {
+      border: 1px solid CanvasText;
+    }
+  }
+
   // The menu is a list of rows, like the Shopware context menu: no box per item. An item is a
   // PdkButton, so it also has .mypa-button. The menu in the selector makes these rules win.
   .mypa-dropdown-menu .mypa-dropdown-menu__item {
