@@ -1,13 +1,13 @@
 import {expect, test} from '@playwright/test';
 import {loginToAdmin} from './support/admin';
-import {getMockRequests, routeMyParcelApi} from './support/mockApi';
+import {getMockRequests, routeMyParcelApi, takeLeakedRequests} from './support/mockApi';
 import {adminApi, allowTheNetherlands, createProduct, PRODUCT} from './support/shopApi';
 
 // bin/smoke-test.sh --e2e installs and activates the plug-in, and connects an
 // account on the API mock. These tests do the rest of the flow of a merchant:
 // set up the checkout, take an order, and export it.
 test.describe.serial('Install, set up, take an order and export it', () => {
-  let orderNumber: string;
+  let orderId: string;
 
   test.beforeAll(async () => {
     const api = await adminApi();
@@ -19,6 +19,10 @@ test.describe.serial('Install, set up, take an order and export it', () => {
 
   test.beforeEach(async ({page}) => {
     await routeMyParcelApi(page);
+  });
+
+  test.afterEach(() => {
+    expect(takeLeakedRequests(), 'Requests to MyParcel hosts that the mock does not answer').toEqual([]);
   });
 
   test('links the Standard shipping method to the package type', async ({page}) => {
@@ -118,27 +122,21 @@ test.describe.serial('Install, set up, take an order and export it', () => {
     await page.getByRole('button', {name: 'Submit order'}).click();
     await page.waitForURL('**/checkout/finish**');
 
-    const text = await page.locator('main, body').first().innerText();
-    const match = text.match(/order number[^\d]*(\d+)/i);
-
-    expect(match, text).not.toBeNull();
-    orderNumber = match![1];
+    orderId = new URL(page.url()).searchParams.get('orderId') ?? '';
+    expect(orderId).not.toBe('');
   });
 
   test('exports the order to MyParcel from the order list', async ({page}) => {
     const api = await adminApi();
-    const search = await api.post('/api/search/order', {
-      data: {limit: 1, filter: [{type: 'equals', field: 'orderNumber', value: orderNumber}]},
-    });
-    const {data: orders} = (await search.json()) as {data: Array<{id: string}>};
+    const response = await api.get(`/api/order/${orderId}`);
+    const {data: order} = (await response.json()) as {data: {orderNumber: string}};
 
     await api.dispose();
-    expect(orders).toHaveLength(1);
 
     await loginToAdmin(page);
     await page.goto('/admin#/sw/order/index');
 
-    const row = page.locator('.sw-data-grid__row', {hasText: orderNumber});
+    const row = page.locator('.sw-data-grid__row', {hasText: order.orderNumber});
 
     await row.locator('.sw-data-grid__cell--selection input[type="checkbox"]').check();
     await page.locator('.myparcel-bulk-action', {hasText: /^Export$/}).click();
@@ -156,7 +154,7 @@ test.describe.serial('Install, set up, take an order and export it', () => {
     expect(shipment.options).toMatchObject({package_type: 1, delivery_type: 2, signature: 1});
 
     // The order shows the shipment with the barcode of the mock.
-    await page.goto(`/admin#/sw/order/detail/${orders[0].id}/myparcel`);
+    await page.goto(`/admin#/sw/order/detail/${orderId}/myparcel`);
     await expect(page.getByText(/^3SE2E\d+$/)).toBeVisible();
   });
 });
