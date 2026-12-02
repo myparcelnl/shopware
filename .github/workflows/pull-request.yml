@@ -27,13 +27,14 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
     secrets: inherit
-    with:
-      ref: ${{ github.ref }}
+    permissions:
+      contents: read
 
   smoke-test:
     needs: build
     uses: ./.github/workflows/smoke-test.yml
     secrets: inherit
+    permissions:
+      contents: read
     with:
-      ref: ${{ github.ref }}
       artifact: ${{ needs.build.outputs.artifact }}

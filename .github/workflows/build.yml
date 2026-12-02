@@ -5,15 +5,13 @@ name: '📦 Build plug-in zip'
 # directory. The pnpm files are not in it, so bin/build-administration.sh in a
 # shop does not run npm ci in the plug-in. .shopware-extension.yml says what
 # shopware-cli builds and leaves out.
+#
+# It builds the commit of the run and takes no ref: the caches of pnpm and
+# composer must only hold what that commit installs.
 
 on:
   workflow_call:
     inputs:
-      ref:
-        description: 'Ref to build'
-        type: string
-        required: false
-        default: ${{ github.ref }}
       version:
         description: 'Version to put in composer.json of the zip. Empty keeps the version in the repository.'
         type: string
@@ -30,12 +28,12 @@ env:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     outputs:
       artifact: 'plugin-zip'
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       # Installs pnpm, the Node.js version from devEngines and the dependencies.
       # shopware-cli does not run its own npm install when node_modules exists.

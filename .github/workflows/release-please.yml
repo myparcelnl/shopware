@@ -35,15 +35,17 @@ jobs:
           #  the workflow run. For example, `main` or `1.x`
           target-branch: ${{ github.ref_name }}
 
-  # Builds the zip from the release tag. The version comes from the tag, so the
+  # Builds the zip from the commit of this run, which is the commit that
+  # release-please tags. The version comes from release-please, so the
   # composer.json in the zip has it even if the release commit does not.
   build:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
     uses: ./.github/workflows/build.yml
     secrets: inherit
+    permissions:
+      contents: read
     with:
-      ref: ${{ needs.release-please.outputs.tag_name }}
       version: ${{ needs.release-please.outputs.version }}
 
   upload:

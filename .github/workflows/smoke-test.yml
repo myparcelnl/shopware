@@ -7,11 +7,6 @@ name: '💨 Smoke test'
 on:
   workflow_call:
     inputs:
-      ref:
-        description: 'Ref to take bin/smoke-test.sh from'
-        type: string
-        required: false
-        default: ${{ github.ref }}
       artifact:
         description: 'Name of the artifact that holds MyParcelShopware.zip'
         type: string
@@ -20,10 +15,10 @@ on:
 jobs:
   smoke-test:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:
