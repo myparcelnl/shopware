@@ -37,17 +37,18 @@ describe('ShopwareTabNavButton', () => {
     expect(button().textContent).toBe('Orders');
   });
 
-  // The PDK renders no tablist, so the state is aria-current, which fits a plain button.
-  it('has aria-current when active', () => {
+  // TabNavigation renders a tablist and gives this button role="tab", so the state is aria-selected.
+  it('is selected when active', () => {
     mount(true);
 
-    expect(button().getAttribute('aria-current')).toBe('true');
+    expect(button().getAttribute('aria-selected')).toBe('true');
+    expect(button().hasAttribute('aria-current')).toBe(false);
   });
 
-  it('has no aria-current when not active', () => {
+  it('is not selected when not active', () => {
     mount(false);
 
-    expect(button().hasAttribute('aria-current')).toBe(false);
+    expect(button().getAttribute('aria-selected')).toBe('false');
   });
 
   it('emits click', () => {
