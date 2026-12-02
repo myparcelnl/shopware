@@ -37,8 +37,9 @@
             margin-top: var(--scale-size-4);
         }
 
-        // The buttons of the order come after the boxes of the shipments, with more room above them.
-        > .mypa-shipment-label + .mypa-inline-flex {
+        // The buttons of the order come after the boxes of the shipments, with more room above them: the
+        // dropdown in shipment mode, the button group in order mode.
+        > .mypa-shipment-label + :is(.mypa-inline-flex, .mypa-button-group) {
             margin-top: var(--scale-size-8);
         }
 
