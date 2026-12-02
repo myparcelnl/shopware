@@ -8,7 +8,11 @@ on:
   workflow_call:
     inputs:
       artifact:
-        description: 'Name of the artifact that holds MyParcelShopware.zip'
+        description: 'Name of the artifact that holds the zip'
+        type: string
+        required: true
+      file:
+        description: 'File name of the zip in the artifact'
         type: string
         required: true
 
@@ -28,4 +32,6 @@ jobs:
       - name: 'Install the zip on the latest Shopware 6.7'
         shell: bash
         #language=bash
-        run: bin/smoke-test.sh dist/MyParcelShopware.zip
+        env:
+          ZIP: dist/${{ inputs.file }}
+        run: bin/smoke-test.sh "$ZIP"

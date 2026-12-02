@@ -21,6 +21,9 @@ on:
       artifact:
         description: 'Name of the uploaded artifact that holds the zip'
         value: ${{ jobs.build.outputs.artifact }}
+      file:
+        description: 'File name of the zip in the artifact'
+        value: ${{ jobs.build.outputs.file }}
 
 env:
   ZIP_NAME: 'MyParcelShopware.zip'
@@ -32,6 +35,7 @@ jobs:
       contents: read
     outputs:
       artifact: 'plugin-zip'
+      file: ${{ env.ZIP_NAME }}
     steps:
       - uses: actions/checkout@v7
 
