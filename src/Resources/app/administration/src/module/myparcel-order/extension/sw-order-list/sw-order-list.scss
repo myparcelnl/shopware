@@ -10,6 +10,9 @@
             display: block;
             height: auto;
             min-height: 0;
+            // Without it the column is narrow, and the toggle of a shipment wraps under its barcode. A width on
+            // the column does not hold: the grid writes the stored width of a user over it.
+            min-width: 300px;
             overflow: visible;
             white-space: normal;
             text-overflow: clip;
