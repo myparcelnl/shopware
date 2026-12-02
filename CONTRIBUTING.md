@@ -63,6 +63,16 @@ directory name.
    `npm install` in the plug-in, which uses pnpm. Do not use
    `bin/build-administration.sh` either: it runs `npm ci` in the plug-in.
 
+   To rebuild the module on each change, run this in the web container, and
+   open the admin on port 5773 instead of the shop URL:
+
+   ```shell
+   shopware-cli extension admin-watch . http://localhost:8000 --listen :5773
+   ```
+
+   The watcher only builds the Shopware admin module. After a change to the
+   PDK admin app, run step 3 again.
+
 5. Build the checkout script on the host, then compile the theme in the web
    container. The theme compile copies the script to the shop:
 
@@ -114,9 +124,15 @@ the GitHub release. Each pull request also gets a zip, in the artifacts of the
 `⚙️ On pull request` run.
 
 The build is in `.github/workflows/build.yml`. To make the same zip locally,
-run setup steps 1 to 3 and step 5 without `theme:compile`, and then:
+scope the dependencies, import the translations and build the PDK admin app and
+the checkout script (setup steps 1, 2, 3 and 5), and then pack the zip:
 
 ```shell
+composer scope
+pnpm install
+pnpm translations:import
+pnpm build:pdk
+pnpm build:storefront
 shopware-cli extension package . --disable-git --output-directory dist
 shopware-cli extension validate dist/MyParcelShopware.zip --only builtin,eslint,stylelint,storefront-twig
 ```
