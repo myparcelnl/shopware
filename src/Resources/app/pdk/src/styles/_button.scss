@@ -61,4 +61,10 @@
     padding-inline: 15px;
     font-size: var(--font-size-2xs);
   }
+
+  // The loader in a button takes the colour of its text, so it also shows on the critical button.
+  .mypa-button .mypa-loader__spinner {
+    border-color: transparent;
+    border-top-color: currentColor;
+  }
 }

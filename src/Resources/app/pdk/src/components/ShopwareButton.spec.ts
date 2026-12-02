@@ -15,6 +15,7 @@ let container: HTMLElement;
 const mount = (props: Record<string, unknown> = {}, slot?: string) => {
   app = createApp({render: () => h(ShopwareButton, props, slot ? {default: () => slot} : undefined)});
   app.directive('test', {});
+  app.component('PdkLoader', defineComponent({props: ['size', 'tag'], setup: (p) => () => h('span', {class: 'loader', 'data-size': p.size})}));
   app.component('PdkIcon', defineComponent({props: ['icon'], setup: (p) => () => h('i', {'data-icon': p.icon})}));
   app.mount(container);
 };
@@ -97,5 +98,25 @@ describe('ShopwareButton', () => {
     mount(props);
 
     expect([...button().classList].sort()).toEqual([...classes].sort());
+  });
+
+  // ActionButton passes loading while its action runs.
+  it('is disabled and busy, with a small loader in place of the icon, while it loads', () => {
+    mount({label: 'action_save', icon: 'save', loading: true});
+
+    expect(button().disabled).toBe(true);
+    expect(button().getAttribute('aria-busy')).toBe('true');
+    expect(button().querySelector('.loader')?.getAttribute('data-size')).toBe('xs');
+    expect(button().querySelector('[data-icon]')).toBeNull();
+    expect(button().hasAttribute('loading')).toBe(false);
+  });
+
+  it('shows its icon and no loader when it does not load', () => {
+    mount({label: 'action_save', icon: 'save', loading: false});
+
+    expect(button().disabled).toBe(false);
+    expect(button().hasAttribute('aria-busy')).toBe(false);
+    expect(button().querySelector('.loader')).toBeNull();
+    expect(button().querySelector('[data-icon="save"]')).not.toBeNull();
   });
 });

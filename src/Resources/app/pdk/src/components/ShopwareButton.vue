@@ -2,11 +2,17 @@
   <button
     v-test="AdminComponent.Button"
     :class="classes"
-    :disabled="disabled"
+    :aria-busy="loading || undefined"
+    :disabled="disabled || loading"
     type="button"
     @click="$emit('click')">
+    <!-- While its action runs, the button shows the small loader in place of its icon. -->
+    <PdkLoader
+      v-if="loading"
+      :size="Size.ExtraSmall"
+      tag="span" />
     <PdkIcon
-      v-if="icon"
+      v-else-if="icon"
       :icon="icon" />
     <slot>
       <template v-if="label">{{ translate(label) }}</template>
@@ -29,10 +35,12 @@ import {
   Variant,
 } from '@myparcel-dev/pdk-admin';
 
-// ActionButton and ResetButton also pass a variant, which ButtonProps does not have.
+// ActionButton and ResetButton also pass a variant, and ActionButton passes loading. ButtonProps has
+// neither.
 // There is no default label, as in WooCommerce: the toggle of a dropdown has only an icon.
-const props = withDefaults(defineProps<ButtonProps & {variant?: Variant}>(), {
+const props = withDefaults(defineProps<ButtonProps & {variant?: Variant; loading?: boolean}>(), {
   label: undefined,
+  loading: false,
   size: Size.Medium,
   variant: undefined,
 });
