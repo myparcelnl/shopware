@@ -2,7 +2,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {type App, createApp, h, nextTick, ref} from 'vue';
 import ShopwareToggleInput from './ShopwareToggleInput.vue';
 
-// The real useToggleInputContext turns the model into a boolean. This one does the same for true.
+// The real useToggleInputContext reads the model as a boolean and saves 1 or 0 (booleanToTriState).
+// This one does the same, so a boolean in the model fails the test.
 vi.mock('@myparcel-dev/pdk-admin', async () => {
   const {computed} = await import('vue');
 
@@ -19,7 +20,7 @@ vi.mock('@myparcel-dev/pdk-admin', async () => {
         id: `field-${props.element.name}`,
         toggleId: `field-${props.element.name}-toggle`,
         model,
-        toggleModel: computed({get: () => model.value === true, set: (value) => (model.value = value)}),
+        toggleModel: computed({get: () => model.value === 1, set: (value) => (model.value = value ? 1 : 0)}),
       };
     },
   };
@@ -27,7 +28,7 @@ vi.mock('@myparcel-dev/pdk-admin', async () => {
 
 let app: App | undefined;
 let container: HTMLElement;
-const value = ref<unknown>(false);
+const value = ref<unknown>(0);
 
 const mount = (element: Record<string, unknown> = {}, props: Record<string, unknown> = {}) => {
   app = createApp({
@@ -49,7 +50,7 @@ const text = (): string => container.querySelector(`label[for="${toggle().id}"]`
 
 describe('ShopwareToggleInput', () => {
   beforeEach(() => {
-    value.value = false;
+    value.value = 0;
     container = document.createElement('div');
     document.body.append(container);
   });
@@ -75,13 +76,20 @@ describe('ShopwareToggleInput', () => {
     expect(hidden().name).toBe('field-enabled');
   });
 
-  it('writes the toggle state to the model', async () => {
+  // The settings save 1 or 0, as the real context writes them.
+  it('writes 1 or 0 to the model', async () => {
     mount();
     toggle().click();
     await nextTick();
 
-    expect(value.value).toBe(true);
+    expect(value.value).toBe(1);
     expect(toggle().checked).toBe(true);
+
+    toggle().click();
+    await nextTick();
+
+    expect(value.value).toBe(0);
+    expect(toggle().checked).toBe(false);
   });
 
   it('shows toggle_yes when on and toggle_no when off', async () => {

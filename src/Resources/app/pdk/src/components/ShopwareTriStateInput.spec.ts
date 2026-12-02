@@ -5,19 +5,27 @@ import ShopwareTriStateInput from './ShopwareTriStateInput.vue';
 const toggleElement = {name: 'toggle'};
 const inheritElement = {name: 'inherit'};
 
-// The real context derives the toggle and the inherit state from the model. This one gives fixed values.
+// The models of the last mount, so a test can see that the switch and the checkbox change them.
+const models = vi.hoisted(() => ({toggle: undefined as {value: boolean} | undefined, inherit: undefined as {value: boolean} | undefined}));
+
+// The real context derives the toggle and the inherit state from the model. This one starts from fixed values.
 vi.mock('@myparcel-dev/pdk-admin', async () => {
   const {computed, ref} = await import('vue');
 
   return {
     AdminComponent: {TriStateInput: 'TriStateInput'},
-    useTriStateInputContext: (props: {modelValue: number}) => ({
-      model: computed(() => props.modelValue),
-      toggleModel: ref(true),
-      toggleElement,
-      inheritModel: ref(false),
-      inheritElement,
-    }),
+    useTriStateInputContext: (props: {modelValue: number}) => {
+      models.toggle = ref(true);
+      models.inherit = ref(false);
+
+      return {
+        model: computed(() => props.modelValue),
+        toggleModel: models.toggle,
+        toggleElement,
+        inheritModel: models.inherit,
+        inheritElement,
+      };
+    },
   };
 });
 
@@ -25,14 +33,17 @@ let app: App | undefined;
 let container: HTMLElement;
 
 const stub = (name: string) =>
+  // A click turns the value over, as a change of the real switch or checkbox does.
   defineComponent({
     props: ['element', 'modelValue', 'accessibleLabel'],
-    setup: (p) => () =>
+    emits: ['update:modelValue'],
+    setup: (p, {emit}) => () =>
       h('i', {
         'data-stub': name,
         'data-element': p.element.name,
         'data-value': String(p.modelValue),
         'data-accessible-label': p.accessibleLabel,
+        onClick: () => emit('update:modelValue', !p.modelValue),
       }),
   });
 
@@ -81,5 +92,16 @@ describe('ShopwareTriStateInput', () => {
     mount();
 
     expect(container.querySelector('[data-stub="toggle"]')?.getAttribute('data-accessible-label')).toBe('Signature');
+  });
+
+  // With :model-value in place of v-model, a change of the switch or the checkbox would not save.
+  it('writes a change of the switch and of the checkbox to their models', () => {
+    mount();
+
+    (container.querySelector('[data-stub="toggle"]') as HTMLElement).click();
+    (container.querySelector('[data-stub="checkbox"]') as HTMLElement).click();
+
+    expect(models.toggle?.value).toBe(false);
+    expect(models.inherit?.value).toBe(true);
   });
 });
