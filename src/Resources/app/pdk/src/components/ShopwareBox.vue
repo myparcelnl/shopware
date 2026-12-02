@@ -1,9 +1,7 @@
 <template>
-  <PdkLoader v-if="loading" />
-
   <div
-    v-else
     v-test="AdminComponent.Box"
+    :aria-busy="loading || undefined"
     class="mypa-card">
     <div
       v-if="$slots.header || title"
@@ -33,13 +31,21 @@
         </PdkButtonGroup>
       </slot>
     </div>
+
+    <!-- As WcBox: the content stays under an overlay. The loader shows on a first load,
+         when there is no content yet. -->
+    <div
+      v-if="loading"
+      class="mypa-loading-overlay">
+      <PdkLoader />
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
 /**
  * The PDK box as a card of the Shopware admin, with the header, the content and the footer of
- * preset-default. While it loads, it shows only the loader.
+ * preset-default. While it loads, the content stays under an overlay with the loader.
  *
  * The PDK also renders ConceptBoxWrapper as this box, with the actions of the order (export, print).
  * Without a footer slot, the box shows them as buttons in the footer, as WooCommerce does.

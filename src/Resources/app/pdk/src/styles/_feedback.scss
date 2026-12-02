@@ -97,6 +97,33 @@
     color: var(--color-icon-critical-default);
   }
 
+  // Lies over a box or a shipment while it loads, as WcLoadingOverlay in WooCommerce. The content
+  // stays visible, and a click does not reach it.
+  .mypa-loading-overlay {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    background-color: color-mix(in srgb, var(--color-elevation-surface-raised) 60%, transparent);
+    cursor: wait;
+    animation: mypa-loading-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes mypa-loading-pulse {
+    50% {
+      opacity: 0.6;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mypa-loading-overlay {
+      animation: none;
+    }
+  }
+
   .mypa-loader {
     display: flex;
     justify-content: center;

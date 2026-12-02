@@ -72,12 +72,21 @@ describe('ShopwareBox', () => {
     expect(find('.mypa-card__footer .action')).toBeNull();
   });
 
-  it('shows only the loader while loading', () => {
-    mount({loading: true, title: 'title'});
+  // As WcBox in WooCommerce: the form stays, so it does not disappear and come back on Save or Export.
+  it('keeps the card and its content under an overlay with the loader while loading', () => {
+    mount({loading: true, title: 'title', actions: [{id: 'export'}]});
 
-    expect(find('.loader')).not.toBeNull();
-    expect(find('.mypa-card')).toBeNull();
-    expect(find('.content')).toBeNull();
+    expect(find('.mypa-card .content')).not.toBeNull();
+    expect(find('.mypa-card__footer .action')).not.toBeNull();
+    expect(find('.mypa-card')?.getAttribute('aria-busy')).toBe('true');
+    expect(find('.mypa-card > .mypa-loading-overlay .loader')).not.toBeNull();
+  });
+
+  it('has no overlay when it does not load', () => {
+    mount();
+
+    expect(find('.mypa-loading-overlay')).toBeNull();
+    expect(find('.mypa-card')?.hasAttribute('aria-busy')).toBe(false);
   });
 
   it('renders the translated title in the header', () => {

@@ -43,14 +43,20 @@ describe('ShopwareShipmentLabelWrapper', () => {
 
     expect(find('.shipment')).not.toBeNull();
     expect(find('.mypa-card')).toBeNull();
-    expect(find('.loader')).toBeNull();
+    expect(find('.mypa-loading-overlay')).toBeNull();
   });
 
-  it('shows only the small loader while loading', () => {
+  // As WcShipmentLabelWrapper in WooCommerce: the shipment stays under an overlay, so the cell does not jump.
+  // The button of the action shows the spinner, so the overlay has none.
+  it('keeps the shipment under an overlay while loading', () => {
     mount({loading: true});
 
-    expect(find('.loader')?.getAttribute('data-size')).toBe('sm');
-    expect(find('.shipment')).toBeNull();
+    const root = container.firstElementChild as HTMLElement;
+
+    expect(find('.shipment')).not.toBeNull();
+    expect(root.getAttribute('aria-busy')).toBe('true');
+    expect(root.querySelector(':scope > .mypa-loading-overlay')).not.toBeNull();
+    expect(find('.loader')).toBeNull();
   });
 
   // The PDK gives the wrapper a class and a click handler that stops the click on the row.
@@ -77,6 +83,6 @@ describe('ShopwareShipmentLabelWrapper', () => {
     const root = container.firstElementChild as HTMLElement;
 
     expect(root.classList.contains('mypa-shipment-label')).toBe(true);
-    expect(root.querySelector('.loader')).not.toBeNull();
+    expect(root.querySelector('.mypa-loading-overlay')).not.toBeNull();
   });
 });
