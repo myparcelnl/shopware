@@ -17,7 +17,8 @@ export default defineConfig({
     baseURL: process.env.SHOP_URL ?? 'http://localhost:8100',
     browserName: 'chromium',
     ignoreHTTPSErrors: true,
-    locale: 'nl-NL',
+    // The admin and the shop show English, so the tests look for English labels.
+    locale: 'en-GB',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

@@ -52,9 +52,13 @@ MOCK="${NAME}-mock"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CERTS="$(mktemp -d)"
 
-# The host names of the MyParcel API. On the docker network of the test, they
-# point to the mock in tests/e2e/mock-api.
-API_HOSTS=(api.myparcel.nl iam.api.myparcel.nl order.api.myparcel.nl printing.api.myparcel.nl address.api.myparcel.nl)
+# The host names of the MyParcel API, one per line. On the docker network of
+# the test, they point to the mock in tests/e2e/mock-api. The E2E tests read the
+# same file for the browser.
+API_HOSTS=()
+while IFS= read -r host; do
+  [[ -n "${host}" ]] && API_HOSTS+=("${host}")
+done < "${ROOT}/tests/e2e/mock-api/hosts.txt"
 
 cleanup() {
   if [[ -n "${KEEP:-}" ]]; then
@@ -114,7 +118,7 @@ docker run --detach --name "${WEB}" --network "${NAME}" \
   "${IMAGE}" > /dev/null
 
 # Trust the certificate of the mock.
-docker exec --user root "${WEB}" update-ca-certificates > /dev/null 2>&1
+docker exec --user root "${WEB}" update-ca-certificates > /dev/null
 
 echo "==> Creating a Shopware ${SHOPWARE_VERSION} project"
 web "composer create-project shopware/production . '${SHOPWARE_VERSION}' --no-interaction --no-progress --quiet"
