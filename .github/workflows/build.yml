@@ -9,6 +9,11 @@ name: '📦 Build plug-in zip'
 # It builds the commit of the run, so that the caches of pnpm and composer only
 # hold what that commit installs. Only the release workflow gives another
 # commit: the one that release-please tags, which is already on main.
+#
+# build-custom.yml passes a ref of myparcelnl/pdk and of myparcelnl/js-pdk, so
+# a tester can try unreleased PDK changes in the plug-in. It does the same as
+# myparcelnl/actions/pdk-custom-build, which makes the zip with the
+# pdk-builder; here shopware-cli makes the zip.
 
 on:
   workflow_call:
@@ -23,6 +28,16 @@ on:
         type: string
         required: false
         default: ''
+      php-pdk-ref:
+        description: 'Ref of myparcelnl/pdk to build with. Empty or main uses the version in composer.lock.'
+        type: string
+        required: false
+        default: ''
+      js-pdk-ref:
+        description: 'Ref of myparcelnl/js-pdk to build with. Empty or main uses the versions in pnpm-lock.yaml.'
+        type: string
+        required: false
+        default: ''
     outputs:
       artifact:
         description: 'Name of the uploaded artifact that holds the zip'
@@ -33,6 +48,8 @@ on:
 
 env:
   SHOPWARE_CLI_IMAGE: 'ghcr.io/shopware/shopware-cli:0.22.0'
+  LINK_PHP_PDK: ${{ inputs.php-pdk-ref != '' && inputs.php-pdk-ref != 'main' }}
+  LINK_JS_PDK: ${{ inputs.js-pdk-ref != '' && inputs.js-pdk-ref != 'main' }}
 
 jobs:
   build:
@@ -55,14 +72,16 @@ jobs:
       # then tell the builds apart, and Shopware sees a newer build as an
       # update. The other PDK plug-ins put the commits in a fourth number
       # (myparcelnl/actions/pdk-prerelease), but Shopware removes that number
-      # (Shopware\Core\Framework\Plugin\Util\VersionSanitizer). A release uses
-      # the version of release-please.
+      # (Shopware\Core\Framework\Plugin\Util\VersionSanitizer). A build with
+      # a custom PDK gets +custom.<run id>. A release uses the version of
+      # release-please.
       - name: 'Determine the version'
         id: version
         env:
           RELEASE_VERSION: ${{ inputs.version }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           BRANCH: ${{ github.head_ref }}
+          RUN_ID: ${{ github.run_id }}
         shell: bash
         #language=bash
         run: |
@@ -83,6 +102,8 @@ jobs:
 
             if [[ -n "$PR_NUMBER" ]]; then
               version="$version+$PR_NUMBER-${BRANCH//\//-}"
+            elif [[ "$LINK_PHP_PDK" == 'true' || "$LINK_JS_PDK" == 'true' ]]; then
+              version="$version+custom.$RUN_ID"
             fi
           fi
 
@@ -95,6 +116,53 @@ jobs:
         with:
           cache: true
           require-lockfile: true
+
+      # The checkout goes to the temporary folder of the runner: shopware-cli
+      # packs the whole working copy, so a js-pdk folder there would end up in
+      # the zip.
+      - uses: actions/checkout@v7
+        if: env.LINK_JS_PDK == 'true'
+        with:
+          repository: myparcelnl/js-pdk
+          ref: ${{ inputs.js-pdk-ref }}
+          path: .js-pdk
+
+      # The same as pdk-custom-build: a link: override does not install the
+      # dependencies of the linked package, so js-pdk installs them first.
+      - name: 'Link myparcelnl/js-pdk'
+        if: env.LINK_JS_PDK == 'true'
+        env:
+          JS_PDK_DIR: ${{ runner.temp }}/js-pdk
+        shell: bash
+        #language=bash
+        run: |
+          mv .js-pdk "$JS_PDK_DIR"
+          pnpm install --dir "$JS_PDK_DIR" --frozen-lockfile
+
+          # pnpm config set replaces the whole object, so merge the overrides
+          # the project already has.
+          overrides=$(jq -n \
+            --argjson current "$(pnpm config get --location project overrides --json)" \
+            --arg dir "$JS_PDK_DIR" \
+            '($current // {}) + ([
+              "apps/admin",
+              "apps/admin-component-tests",
+              "apps/admin-js",
+              "apps/admin-preset-bootstrap4",
+              "apps/admin-preset-dashicons",
+              "apps/admin-preset-default",
+              "apps/admin-preset-fontawesome",
+              "apps/checkout",
+              "apps/checkout-js",
+              "libs/checkout-common",
+              "libs/checkout-delivery-options",
+              "libs/checkout-separate-address-fields",
+              "libs/checkout-tax-fields",
+              "libs/common"
+            ] | map({key: "@myparcel-dev/pdk-\(split("/")[1])", value: "link:\($dir)/\(.)"}) | from_entries)')
+
+          pnpm config set --location project overrides "$overrides" --json
+          pnpm install --no-frozen-lockfile
 
       # The translations and the admin snippets are not in git.
       - name: 'Import the translations'
@@ -119,6 +187,30 @@ jobs:
           COMPOSER_IGNORE_PLATFORM_REQ: 'ext-*,lib-*'
         with:
           php-version: '8.2'
+
+      # The same as pdk-custom-build: composer.json asks for the branch of the
+      # PDK, and composer.lock follows. composer scope (next step) installs
+      # from that lock. --no-blocking: composer refuses each update while a
+      # locked package has a security advisory, also a package of require-dev
+      # such as shopware/core. This is a build for a tester, not a release.
+      - name: 'Link myparcelnl/pdk'
+        if: env.LINK_PHP_PDK == 'true'
+        env:
+          IMAGE: ${{ steps.setup.outputs.image }}
+          REF: ${{ inputs.php-pdk-ref }}
+        shell: bash
+        #language=bash
+        run: |
+          jq --arg version "dev-$REF" \
+            '.require["myparcelnl/pdk"] = $version | ."minimum-stability" = "dev" | ."prefer-stable" = true' \
+            composer.json > composer.json.tmp
+          mv composer.json.tmp composer.json
+
+          docker run --rm \
+            --volume "$PWD:/app" \
+            --env COMPOSER_IGNORE_PLATFORM_REQ='ext-*,lib-*' \
+            "$IMAGE" \
+            composer update myparcelnl/pdk --with-all-dependencies --no-install --no-scripts --no-blocking --no-interaction
 
       # The plug-in cannot boot from an unscoped vendor/. ghcr.io/myparcelnl/php-xd
       # has no ext-zip or ext-gd, so the platform requirements are ignored here
@@ -188,3 +280,21 @@ jobs:
           name: release-${{ steps.version.outputs.version }}
           path: dist/${{ steps.version.outputs.file }}
           if-no-files-found: error
+
+      - name: 'Write the summary of a custom build'
+        if: env.LINK_PHP_PDK == 'true' || env.LINK_JS_PDK == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PHP_PDK_REF: ${{ inputs.php-pdk-ref || 'main' }}
+          JS_PDK_REF: ${{ inputs.js-pdk-ref || 'main' }}
+          SERVER_URL: ${{ github.server_url }}
+        shell: bash
+        #language=bash
+        run: |
+          {
+            echo '# Build summary'
+            echo ''
+            echo "- **Generated version**: $VERSION"
+            echo "- **myparcelnl/pdk**: [$PHP_PDK_REF]($SERVER_URL/myparcelnl/pdk/commits/$PHP_PDK_REF/)"
+            echo "- **myparcelnl/js-pdk**: [$JS_PDK_REF]($SERVER_URL/myparcelnl/js-pdk/commits/$JS_PDK_REF/)"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -114,6 +114,18 @@ pnpm test:storefront
   latest Shopware 6.7, and checks that the plug-in boots. Run it on the host:
   it starts its own containers. CI runs it on each pull request.
 
+## A build with an unreleased PDK
+
+To test changes of the PDK or the JS-PDK that are not released yet, run the
+workflow "🔨 Build with custom pdk versions" on the branch of the plug-in. Give
+a branch or commit of myparcelnl/pdk and of myparcelnl/js-pdk. `main` uses the
+released version. The zip is in the artifacts of the run, with
+`+custom.<run id>` in its version. With the GitHub CLI:
+
+```shell
+gh workflow run build-custom.yml --ref <plug-in branch> -f php-pdk-ref=<ref> -f js-pdk-ref=<ref>
+```
+
 ## Releases
 
 release-please keeps a release pull request open on `main`. It sets the
