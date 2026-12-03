@@ -28,6 +28,10 @@ jobs:
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
+    # TEMPORARY: tests the custom PDK build. Revert before the merge.
+    with:
+      php-pdk-ref: fix/INT-2268-webhook-empty-orders
+      js-pdk-ref: 23dbb2aa6c1e9233d2590950bd7696bef6605908
 
   smoke-test:
     needs: build
