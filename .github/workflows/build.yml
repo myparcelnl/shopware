@@ -42,11 +42,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Each build gets its own version, the same as the builds of the other
-      # PDK plug-ins (myparcelnl/actions/pdk-prerelease): <version>.<commits
-      # since the tag of that version>, with -dev+<number>-<branch> on a pull
-      # request. A tester can then tell the builds apart, and Shopware sees a
-      # newer build as an update. A release uses the version of release-please.
+      # Each build gets its own version: a pre-release of the next patch
+      # version, <major>.<minor>.<patch + 1>-alpha<commits since the tag of the
+      # last release>, with +<number>-<branch> on a pull request. A tester can
+      # then tell the builds apart, and Shopware sees a newer build as an
+      # update. The other PDK plug-ins put the commits in a fourth number
+      # (myparcelnl/actions/pdk-prerelease), but Shopware removes that number
+      # (Shopware\Core\Framework\Plugin\Util\VersionSanitizer). A release uses
+      # the version of release-please.
       - name: 'Determine the version'
         id: version
         env:
@@ -60,6 +63,7 @@ jobs:
             version="$RELEASE_VERSION"
           else
             base=$(jq -r .version composer.json)
+            IFS=. read -r major minor patch <<< "$base"
 
             # Before the first release, the tag does not exist.
             if git rev-parse --quiet --verify "refs/tags/v$base" > /dev/null; then
@@ -68,10 +72,10 @@ jobs:
               commits=$(git rev-list --count HEAD)
             fi
 
-            version="$base.$commits"
+            version="$major.$minor.$((patch + 1))-alpha$commits"
 
             if [[ -n "$PR_NUMBER" ]]; then
-              version="$version-dev+$PR_NUMBER-${BRANCH//\//-}"
+              version="$version+$PR_NUMBER-${BRANCH//\//-}"
             fi
           fi
 
