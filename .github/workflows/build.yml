@@ -6,14 +6,20 @@ name: '📦 Build plug-in zip'
 # shop does not run npm ci in the plug-in. .shopware-extension.yml says what
 # shopware-cli builds and leaves out.
 #
-# It builds the commit of the run and takes no ref: the caches of pnpm and
-# composer must only hold what that commit installs.
+# It builds the commit of the run, so that the caches of pnpm and composer only
+# hold what that commit installs. Only the release workflow gives another
+# commit: the one that release-please tags, which is already on main.
 
 on:
   workflow_call:
     inputs:
       version:
         description: 'Version to put in composer.json of the zip. Empty makes a version for a test build.'
+        type: string
+        required: false
+        default: ''
+      sha:
+        description: 'Commit to build. Only for a release: the commit that release-please tags. Empty builds the commit of the run.'
         type: string
         required: false
         default: ''
@@ -40,6 +46,7 @@ jobs:
       # The tags are necessary to count the commits since the last release.
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.sha || github.sha }}
           fetch-depth: 0
 
       # Each build gets its own version: a pre-release of the next patch

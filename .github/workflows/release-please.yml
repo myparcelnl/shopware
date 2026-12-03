@@ -25,6 +25,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
@@ -35,9 +36,11 @@ jobs:
           #  the workflow run. For example, `main` or `1.x`
           target-branch: ${{ github.ref_name }}
 
-  # Builds the zip from the commit of this run, which is the commit that
-  # release-please tags. The version comes from release-please, so the
-  # composer.json in the zip has it even if the release commit does not.
+  # Builds the zip from the commit that release-please tags. That is not always
+  # the commit of this run: the concurrency group keeps one pending run, so a
+  # later push can replace the run of the release commit. The version comes
+  # from release-please, so the composer.json in the zip has it even if the
+  # release commit does not.
   build:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
@@ -46,6 +49,7 @@ jobs:
       contents: read
     with:
       version: ${{ needs.release-please.outputs.version }}
+      sha: ${{ needs.release-please.outputs.sha }}
 
   upload:
     needs: [release-please, build]
