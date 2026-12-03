@@ -55,6 +55,19 @@ describe('sw-order-list override', () => {
                 .toEqual(['orderNumber', DELIVERY_STATUS, 'myparcelShipments', 'amountTotal']);
         });
 
+        // The grid writes the stored width of a user over a width from the code, so the minimum width is
+        // in sw-order-list.scss.
+        it('leaves the width of the MyParcel column to the grid', () => {
+            const list = createList();
+
+            list.$super = vi.fn(() => [{property: 'orderNumber'}]);
+
+            const column = component.methods.getOrderColumns.call(list).find(({property}) => property === 'myparcelShipments');
+
+            expect(column).toMatchObject({allowResize: true});
+            expect(column).not.toHaveProperty('width');
+        });
+
         it('adds the MyParcel column at the end without a delivery status column', () => {
             expect(getOrderColumns(createList(), [{property: 'orderNumber'}]))
                 .toEqual(['orderNumber', 'myparcelShipments']);
