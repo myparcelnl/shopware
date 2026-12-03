@@ -25,6 +25,9 @@ on:
         description: 'File name of the zip in the artifact'
         value: ${{ jobs.build.outputs.file }}
 
+env:
+  SHOPWARE_CLI_IMAGE: 'ghcr.io/shopware/shopware-cli:0.22.0'
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -121,18 +124,10 @@ jobs:
             $IMAGE \
             composer scope
 
-      # The pack hook and the validation run PHP on the runner, and the
-      # validation tools need PHP 8.2 or newer. Ubuntu 22.04 has 8.1.
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          coverage: none
-          tools: composer
-
-      - uses: shopware/shopware-cli-action@v3
-        with:
-          version: '0.22.0'
-
+      # shopware-cli runs in its own image, the same as the PDK builds of the
+      # other plug-ins run in Docker. The image has the PHP, composer and
+      # Node.js that the pack hook and the validation need.
+      # ghcr.io/myparcelnl/php-xd cannot do this: it has no ext-zip.
       # --disable-git packs the working copy: a clean checkout has none of the
       # files that the steps above built.
       - name: 'Build the admin module and pack the zip'
@@ -142,7 +137,11 @@ jobs:
         shell: bash
         #language=bash
         run: |
-          shopware-cli extension package . \
+          docker run --rm \
+            --volume "$PWD:/app" \
+            --workdir /app \
+            "$SHOPWARE_CLI_IMAGE" \
+            extension package . \
             --disable-git \
             --output-directory dist \
             --filename "$ZIP_NAME" \
@@ -164,7 +163,11 @@ jobs:
         shell: bash
         #language=bash
         run: |
-          shopware-cli extension validate "dist/$ZIP_NAME" \
+          docker run --rm \
+            --volume "$PWD:/app" \
+            --workdir /app \
+            "$SHOPWARE_CLI_IMAGE" \
+            extension validate "dist/$ZIP_NAME" \
             --only builtin,eslint,stylelint,storefront-twig \
             --format github \
             --no-interaction
