@@ -3,7 +3,7 @@
 [![Latest stable release](https://img.shields.io/github/v/release/myparcelnl/shopware?labelColor=white&label=Latest%20release)](https://github.com/myparcelnl/shopware/releases/latest)
 
 Create MyParcel shipments and labels from your Shopware orders, and show the
-MyParcel delivery options in your checkout. For Shopware 6.7 and up.
+MyParcel delivery options in your checkout. For Shopware 6.7, from 6.7.12.
 
 > **Status: under construction.** This plug-in is being built as part of epic
 > [INT-1748](https://myparcelnl.atlassian.net/browse/INT-1748). It is not
@@ -14,10 +14,10 @@ MyParcel delivery options in your checkout. For Shopware 6.7 and up.
 
 ## Requirements
 
-|          |                 |
-| -------- | --------------- |
-| Shopware | 6.7.12 or newer |
-| PHP      | 8.2 – 8.5       |
+|          |                               |
+| -------- | ----------------------------- |
+| Shopware | 6.7.12 or a newer 6.7 version |
+| PHP      | 8.2 – 8.5                     |
 
 ## Installation
 

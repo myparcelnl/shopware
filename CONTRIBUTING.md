@@ -108,6 +108,9 @@ pnpm test:storefront
 - The PHPStan baseline in `phpstan-baseline.php` is empty. Fix what PHPStan
   reports, and do not add to the baseline.
 - `pnpm test:pdk:coverage` runs the JS tests with coverage, as CI does.
+- The Shopware versions that the plug-in supports are in two places: in
+  `require-dev` of `composer.json` and in `shopwareVersionConstraint` of
+  `.shopware-extension.yml`. Change both.
 - The tests and PHPStan run on Shopware 6.7.12. From 6.7.13, Shopware needs
   `psr/container` 2 and the PDK needs 1, so composer cannot install both.
   `bin/smoke-test.sh <zip>` installs a release zip on a new shop with the

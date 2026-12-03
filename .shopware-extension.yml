@@ -11,7 +11,9 @@ compatibility_date: '2026-02-11'
 build:
   # shopware/core is in require-dev, so shopware-cli finds no constraint in
   # require. It needs one to pick the Shopware version it builds against.
-  shopwareVersionConstraint: '~6.7.0'
+  # Keep it equal to shopware/core in require-dev of composer.json: the pack
+  # hook below puts that one in the zip.
+  shopwareVersionConstraint: '>=6.7.12.1 <6.8'
 
   zip:
     # bin/scope.sh makes the vendor directory. The install of shopware-cli
