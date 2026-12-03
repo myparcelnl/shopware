@@ -17,6 +17,8 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    # The action uses the token of the MyParcel app, not GITHUB_TOKEN.
+    permissions: {}
     steps:
       - uses: myparcelnl/actions/pr-validate-title-conventional@v6
         with:
