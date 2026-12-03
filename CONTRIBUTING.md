@@ -112,8 +112,7 @@ pnpm test:storefront
   `psr/container` 2 and the PDK needs 1, so composer cannot install both.
   `bin/smoke-test.sh <zip>` installs a release zip on a new shop with the
   latest Shopware 6.7, and checks that the plug-in boots. Run it on the host:
-  it starts its own containers. CI runs it on each pull request and each
-  Monday.
+  it starts its own containers. CI runs it on each pull request.
 
 ## Releases
 
