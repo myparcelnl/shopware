@@ -6,7 +6,8 @@ name: '📦 Build plug-in zip'
 # shop does not run npm ci in the plug-in. .shopware-extension.yml says what
 # shopware-cli builds and leaves out.
 #
-# It builds the commit of the run. Only the release workflow gives another
+# It builds the commit of the run, so that the pnpm cache only holds what that
+# commit installs. Only the release workflow gives another
 # commit: the one that release-please tags, which is already on main.
 #
 # build-custom.yml passes a ref of myparcelnl/pdk and of myparcelnl/js-pdk, so
@@ -114,11 +115,11 @@ jobs:
 
       # Installs pnpm, the Node.js version from devEngines and the dependencies.
       # shopware-cli does not run its own npm install when node_modules exists.
-      # No cache: build-custom.yml runs code from another ref of the JS-PDK in
-      # this job, and a cache made on main is open to each branch. CodeQL does
-      # not accept a cache that is off only for that build.
+      # A build with a custom JS-PDK runs code from another ref, so it does not
+      # use the cache: a cache made on main is open to each branch.
       - uses: pnpm/setup@v3
         with:
+          cache: ${{ env.LINK_JS_PDK != 'true' }}
           require-lockfile: true
 
       # The checkout goes to the temporary folder of the runner: shopware-cli
