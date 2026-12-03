@@ -42,4 +42,4 @@ This plug-in does not show them on the orders.
 
 ## Help
 
-Contact [MyParcel support](https://www.myparcel.nl/services/contact/).
+Contact [MyParcel support](https://developer.myparcel.nl/contact.html).

@@ -139,9 +139,7 @@ in a mail, add this to the template:
 
 ## Support
 
-Contact [MyParcel support](https://www.myparcel.nl/services/contact/). Send the
-log of the plug-in with your question: `var/log/myparcel_prod-<date>.log` in the
-shop root.
+Contact [MyParcel support](https://developer.myparcel.nl/contact.html).
 
 ## Contributing
 
