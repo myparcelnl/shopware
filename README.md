@@ -21,7 +21,7 @@ MyParcel delivery options in your checkout. For Shopware 6.7 and up.
 
 ## Installation
 
-1. Download `MyParcelShopware.zip` from the
+1. Download `MyParcelShopware-<version>.zip` from the
    [latest release](https://github.com/myparcelnl/shopware/releases/latest).
    Do not use the "Source code" zip: it has no built files and no dependencies.
 2. In the admin, go to Extensions → My extensions and click "Upload extension".

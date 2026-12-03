@@ -13,7 +13,7 @@ on:
   workflow_call:
     inputs:
       version:
-        description: 'Version to put in composer.json of the zip. Empty keeps the version in the repository.'
+        description: 'Version to put in composer.json of the zip. Empty makes a version for a test build.'
         type: string
         required: false
         default: ''
@@ -25,19 +25,55 @@ on:
         description: 'File name of the zip in the artifact'
         value: ${{ jobs.build.outputs.file }}
 
-env:
-  ZIP_NAME: 'MyParcelShopware.zip'
-
 jobs:
   build:
     runs-on: ubuntu-22.04
     permissions:
       contents: read
     outputs:
-      artifact: 'plugin-zip'
-      file: ${{ env.ZIP_NAME }}
+      artifact: release-${{ steps.version.outputs.version }}
+      file: ${{ steps.version.outputs.file }}
     steps:
+      # The tags are necessary to count the commits since the last release.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Each build gets its own version, the same as the builds of the other
+      # PDK plug-ins (myparcelnl/actions/pdk-prerelease): <version>.<commits
+      # since the tag of that version>, with -dev+<number>-<branch> on a pull
+      # request. A tester can then tell the builds apart, and Shopware sees a
+      # newer build as an update. A release uses the version of release-please.
+      - name: 'Determine the version'
+        id: version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref }}
+        shell: bash
+        #language=bash
+        run: |
+          if [[ -n "$RELEASE_VERSION" ]]; then
+            version="$RELEASE_VERSION"
+          else
+            base=$(jq -r .version composer.json)
+
+            # Before the first release, the tag does not exist.
+            if git rev-parse --quiet --verify "refs/tags/v$base" > /dev/null; then
+              commits=$(git rev-list --count "v$base..HEAD")
+            else
+              commits=$(git rev-list --count HEAD)
+            fi
+
+            version="$base.$commits"
+
+            if [[ -n "$PR_NUMBER" ]]; then
+              version="$version-dev+$PR_NUMBER-${BRANCH//\//-}"
+            fi
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "file=MyParcelShopware-$version.zip" >> "$GITHUB_OUTPUT"
 
       # Installs pnpm, the Node.js version from devEngines and the dependencies.
       # shopware-cli does not run its own npm install when node_modules exists.
@@ -101,17 +137,17 @@ jobs:
       # files that the steps above built.
       - name: 'Build the admin module and pack the zip'
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZIP_NAME: ${{ steps.version.outputs.file }}
         shell: bash
         #language=bash
         run: |
-          args=(--disable-git --output-directory dist --filename "$ZIP_NAME" --no-interaction)
-
-          if [[ -n "$VERSION" ]]; then
-            args+=(--overwrite-version "$VERSION")
-          fi
-
-          shopware-cli extension package . "${args[@]}"
+          shopware-cli extension package . \
+            --disable-git \
+            --output-directory dist \
+            --filename "$ZIP_NAME" \
+            --overwrite-version "$VERSION" \
+            --no-interaction
 
       # Only the checks of the package itself: metadata, structure, and the
       # admin and storefront sources. Left out:
@@ -123,6 +159,8 @@ jobs:
       #   own, they check the code style of Shopware, which this repository
       #   does not follow. Code style does not change what a shop installs.
       - name: 'Validate the zip'
+        env:
+          ZIP_NAME: ${{ steps.version.outputs.file }}
         shell: bash
         #language=bash
         run: |
@@ -133,6 +171,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: 'plugin-zip'
-          path: dist/${{ env.ZIP_NAME }}
+          name: release-${{ steps.version.outputs.version }}
+          path: dist/${{ steps.version.outputs.file }}
           if-no-files-found: error
