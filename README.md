@@ -41,7 +41,7 @@ To update, upload the zip of the new release in the same way, and click
 "Update".
 
 Do you use the old plug-in, for Shopware 6.5 and 6.6? Read
-[Moving from the old plug-in](docs/moving-from-the-old-plugin.md) first.
+[Moving from the old plug-in](UPGRADE.md) first.
 
 ## Connecting a MyParcel account
 

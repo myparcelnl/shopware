@@ -25,9 +25,9 @@ This plug-in does not show them on the orders.
    database. This plug-in does not use them, so you can remove them when you no
    longer need them.
 3. Update Shopware to 6.7.12 or newer.
-4. Install this plug-in. See [Installation](../README.md#installation).
+4. Install this plug-in. See [Installation](README.md#installation).
 5. Connect your MyParcel account with your API key. See
-   [Connecting a MyParcel account](../README.md#connecting-a-myparcel-account).
+   [Connecting a MyParcel account](README.md#connecting-a-myparcel-account).
 6. Enter your settings again, in Settings → Extensions → MyParcel.
 7. Link your shipping methods to a package type, in "Allowed shipping methods"
    of the checkout settings. The old plug-in created a shipping method named
@@ -37,7 +37,7 @@ This plug-in does not show them on the orders.
    the product page.
 9. Do you have a theme or mail template that uses the templates or the data of
    the old plug-in? Remove those parts. For tracking codes in mails, see
-   [Tracking codes](../README.md#tracking-codes).
+   [Tracking codes](README.md#tracking-codes).
 10. Place a test order, and create a shipment for it.
 
 ## Help
