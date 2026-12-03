@@ -158,9 +158,9 @@ jobs:
       #   Shopware, and the PDK needs psr/container 1 where Shopware needs 2.
       #   That conflict is why the vendor is scoped. The analyse workflow runs
       #   PHPStan against the scoped vendor.
-      # - php-cs-fixer, prettier and rector: without a configuration of their
-      #   own, they check the code style of Shopware, which this repository
-      #   does not follow. Code style does not change what a shop installs.
+      # - php-cs-fixer and prettier: without a configuration of their own, they
+      #   check the code style of Shopware, which this repository does not
+      #   follow. Code style does not change what a shop installs.
       - name: 'Validate the zip'
         env:
           ZIP_NAME: ${{ steps.version.outputs.file }}
