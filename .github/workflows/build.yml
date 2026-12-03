@@ -6,8 +6,8 @@ name: '📦 Build plug-in zip'
 # shop does not run npm ci in the plug-in. .shopware-extension.yml says what
 # shopware-cli builds and leaves out.
 #
-# It builds the commit of the run, so that the caches of pnpm and composer only
-# hold what that commit installs. Only the release workflow gives another
+# It builds the commit of the run, so that the pnpm cache only holds what that
+# commit installs. Only the release workflow gives another
 # commit: the one that release-please tags, which is already on main.
 #
 # build-custom.yml passes a ref of myparcelnl/pdk and of myparcelnl/js-pdk, so
@@ -48,6 +48,9 @@ on:
 
 env:
   SHOPWARE_CLI_IMAGE: 'ghcr.io/shopware/shopware-cli:0.22.0'
+  # The image of myparcelnl/actions/composer-install. composer scope installs
+  # its own vendor/, so the build does not run that action and its cache.
+  PHP_IMAGE: 'ghcr.io/myparcelnl/php-xd:8.2'
   LINK_PHP_PDK: ${{ inputs.php-pdk-ref != '' && inputs.php-pdk-ref != 'main' }}
   LINK_JS_PDK: ${{ inputs.js-pdk-ref != '' && inputs.js-pdk-ref != 'main' }}
 
@@ -112,9 +115,11 @@ jobs:
 
       # Installs pnpm, the Node.js version from devEngines and the dependencies.
       # shopware-cli does not run its own npm install when node_modules exists.
+      # A build with a custom JS-PDK runs code from another ref, so it does not
+      # use the cache: a cache made on main is open to each branch.
       - uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: ${{ env.LINK_JS_PDK != 'true' }}
           require-lockfile: true
 
       # The checkout goes to the temporary folder of the runner: shopware-cli
@@ -177,17 +182,6 @@ jobs:
           pnpm build:pdk
           pnpm build:storefront
 
-      # This step only gives the image tag. composer scope (next step) installs
-      # its own vendor/ and discards what this step installs. The install still
-      # runs, so it needs COMPOSER_IGNORE_PLATFORM_REQ too: without it, the
-      # install fails on ext-zip and ext-gd before the image tag comes out.
-      - uses: myparcelnl/actions/composer-install@v6
-        id: setup
-        env:
-          COMPOSER_IGNORE_PLATFORM_REQ: 'ext-*,lib-*'
-        with:
-          php-version: '8.2'
-
       # The same as pdk-custom-build: composer.json asks for the branch of the
       # PDK, and composer.lock follows. composer scope (next step) installs
       # from that lock. --no-blocking: composer refuses each update while a
@@ -196,7 +190,6 @@ jobs:
       - name: 'Link myparcelnl/pdk'
         if: env.LINK_PHP_PDK == 'true'
         env:
-          IMAGE: ${{ steps.setup.outputs.image }}
           REF: ${{ inputs.php-pdk-ref }}
         shell: bash
         #language=bash
@@ -209,22 +202,20 @@ jobs:
           docker run --rm \
             --volume "$PWD:/app" \
             --env COMPOSER_IGNORE_PLATFORM_REQ='ext-*,lib-*' \
-            "$IMAGE" \
+            "$PHP_IMAGE" \
             composer update myparcelnl/pdk --with-all-dependencies --no-install --no-scripts --no-blocking --no-interaction
 
       # The plug-in cannot boot from an unscoped vendor/. ghcr.io/myparcelnl/php-xd
       # has no ext-zip or ext-gd, so the platform requirements are ignored here
       # too.
       - name: 'Scope the vendor directory'
-        env:
-          IMAGE: ${{ steps.setup.outputs.image }}
         shell: bash
         #language=bash
         run: |
           docker run -t \
-            --volume $PWD:/app \
+            --volume "$PWD:/app" \
             --env COMPOSER_IGNORE_PLATFORM_REQ='ext-*,lib-*' \
-            $IMAGE \
+            "$PHP_IMAGE" \
             composer scope
 
       # shopware-cli runs in its own image, the same as the PDK builds of the
