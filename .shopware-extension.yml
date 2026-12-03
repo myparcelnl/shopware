@@ -25,10 +25,17 @@ build:
       enable_es_build_for_admin: true
 
     pack:
-      # These run after the excludes below are removed, so the script runs from
-      # the source folder.
+      # These run in the folder that shopware-cli zips, after the excludes
+      # below are removed.
       before_hooks:
-        - php "$ORIGINAL_EXTENSION_DIR/bin/release-composer-json.php" composer.json
+        # shopware/core is in require-dev, so composer scope does not put
+        # Shopware in the vendor. A shop reads the constraint in require, and
+        # `extension validate` stops without it. The zip has no bin/, no tests/
+        # and no development install, so the dev keys point to nothing there.
+        - >-
+          jq '.require["shopware/core"] = ."require-dev"["shopware/core"]
+          | del(."require-dev", ."autoload-dev", .scripts)'
+          composer.json > composer.json.tmp && mv composer.json.tmp composer.json
         - find src/Resources/app/administration -name '*.spec.js' -delete
 
       excludes:

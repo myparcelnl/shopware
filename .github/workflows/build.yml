@@ -136,7 +136,7 @@ jobs:
             composer scope
 
       # shopware-cli runs in its own image, the same as the PDK builds of the
-      # other plug-ins run in Docker. The image has the PHP, composer and
+      # other plug-ins run in Docker. The image has the jq, PHP, composer and
       # Node.js that the pack hook and the validation need.
       # ghcr.io/myparcelnl/php-xd cannot do this: it has no ext-zip.
       # --disable-git packs the working copy: a clean checkout has none of the
