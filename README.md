@@ -143,5 +143,4 @@ Contact [MyParcel support](https://developer.myparcel.nl/contact.html).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the development environment, the
-checks, the releases and how the plug-in works inside.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to work on the plug-in.

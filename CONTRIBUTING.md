@@ -129,35 +129,6 @@ released version. The zip is in the artifacts of the run, with
 gh workflow run build-custom.yml --ref <plug-in branch> -f php-pdk-ref=<ref> -f js-pdk-ref=<ref>
 ```
 
-## Releases
-
-release-please keeps a release pull request open on `main`. It sets the
-version in `composer.json` and `package.json` and writes the changelog from the
-commits. When you merge it, the release workflow builds the zip and adds it to
-the GitHub release. Each pull request also gets a zip, in the artifacts of the
-`⚙️ On pull request` run.
-
-The build is in `.github/workflows/build.yml`. To make the same zip locally,
-scope the dependencies, import the translations and build the PDK admin app and
-the checkout script (setup steps 1, 2, 3 and 5), and then pack the zip:
-
-```shell
-composer scope
-pnpm install
-pnpm translations:import
-pnpm build:pdk
-pnpm build:storefront
-shopware-cli extension package . --disable-git --output-directory dist
-shopware-cli extension validate dist/MyParcelShopware.zip --only builtin,eslint,stylelint,storefront-twig
-```
-
-`.shopware-extension.yml` tells shopware-cli what to build and what to leave
-out. `--disable-git` packs the working copy, so the zip has the built files.
-The validation leaves PHPStan out: shopware-cli installs the dependencies next
-to Shopware, and they conflict. That conflict is why the vendor is scoped. It
-also leaves out php-cs-fixer, prettier and rector: they check the code style of
-Shopware, which this repository does not follow.
-
 ## Working on the PDK
 
 To use a local PDK checkout:

@@ -3,7 +3,6 @@
 # Configuration for `shopware-cli extension package`, which makes the release
 # zip. The release workflow runs the pnpm builds and bin/scope.sh before it,
 # so shopware-cli only builds the Shopware admin module and packs the result.
-# CONTRIBUTING.md tells how to make the zip locally.
 
 # Keeps the defaults of shopware-cli at the date we tested the build with.
 compatibility_date: '2026-02-11'
