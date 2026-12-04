@@ -4,6 +4,13 @@
   "type": "shopware-platform-plugin",
   "license": "MIT",
   "version": "0.1.0",
+  "authors": [
+    {
+      "name": "MyParcel",
+      "homepage": "https://www.myparcel.com",
+      "role": "Manufacturer"
+    }
+  ],
   "require": {
     "php": ">=8.2",
     "myparcelnl/pdk": "^5.3.3",
@@ -27,9 +34,19 @@
       "de-DE": "MyParcel"
     },
     "description": {
-      "en-GB": "MyParcel integration for Shopware",
-      "nl-NL": "MyParcel integratie voor Shopware",
-      "de-DE": "MyParcel Integration für Shopware"
+      "en-GB": "With MyParcel, you can quickly and easily create shipping labels. All parcels, letterbox parcels, post and pallets can be prepared for shipment in no time.",
+      "nl-NL": "Met MyParcel maak je eenvoudig en snel verzendlabels aan. Zo zijn al jouw pakketten, brievenbuspakjes, post en pallets in een handomdraai klaar om te versturen.",
+      "de-DE": "Mit MyParcel können Sie schnell und einfach Versandetiketten erstellen. Alle Pakete, Briefkastenpakete, Post und Paletten können im Handumdrehen für den Versand vorbereitet werden."
+    },
+    "manufacturerLink": {
+      "en-GB": "https://www.myparcel.com/en-NL",
+      "de-DE": "https://www.myparcel.com/en-NL",
+      "nl-NL": "https://www.myparcel.com/nl-NL"
+    },
+    "supportLink": {
+      "en-GB": "https://developer.myparcel.nl/contact.html",
+      "de-DE": "https://developer.myparcel.nl/contact.html",
+      "nl-NL": "https://developer.myparcel.nl/nl/contact.html"
     }
   },
   "autoload": {

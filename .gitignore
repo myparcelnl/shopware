@@ -38,3 +38,8 @@ node_modules/
 
 # PHPUnit 11 writes its result cache here.
 /.phpunit.cache/
+
+###
+# The plug-in zip of shopware-cli extension package (.github/workflows/build.yml).
+###
+/dist/

@@ -14,6 +14,8 @@ jobs:
   # the flag frontend.
   test-frontend:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,7 +45,9 @@ jobs:
           files: junit/frontend.xml
 
   test:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
