@@ -117,6 +117,32 @@ pnpm test:storefront
   latest Shopware 6.7, and checks that the plug-in boots. Run it on the host:
   it starts its own containers. CI runs it on each pull request.
 
+## E2E tests
+
+`bin/smoke-test.sh --e2e <zip>` also runs the Playwright tests in `tests/e2e`.
+They link a shipping method, turn on PostNL in the checkout, take an order as a
+guest and export it. Run `pnpm exec playwright install chromium` once before
+the first run. CI runs them with the smoke test.
+
+The tests use a mock of the MyParcel API, in `tests/e2e/mock-api`. The mock
+runs in its own container. On the docker network of the test, the host names in
+`tests/e2e/mock-api/hosts.txt` point to it, and the shop trusts its
+certificate. The browser gets the same answers through the published port. No
+request goes to a real MyParcel environment, so the tests need no API key.
+
+The browser cannot reach any other MyParcel host. It gets an empty answer from
+the asset hosts, such as `assets.myparcel.nl`. It does not send a request to any
+other MyParcel host, and the test fails when the page tries.
+
+- When the plug-in calls an endpoint that the mock does not know, the mock
+  answers `404` and logs the request. Add the endpoint to
+  `tests/e2e/mock-api/routes.mjs`, in the shape that the SDK models expect.
+- `KEEP=1 bin/smoke-test.sh --e2e <zip>` keeps the containers. Run the tests
+  again with
+  `SHOP_URL=http://localhost:8100 pnpm exec playwright test --config tests/e2e/playwright.config.ts`,
+  and read the mock log with `docker logs <name>-mock`.
+- When a test fails, CI uploads the trace as the artifact `e2e-results`.
+
 ## A build with an unreleased PDK
 
 To test changes of the PDK or the JS-PDK that are not released yet, run the
