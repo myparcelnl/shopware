@@ -18,11 +18,6 @@ name: '📦 Build plug-in zip'
 on:
   workflow_call:
     inputs:
-      version:
-        description: 'Version to put in composer.json of the zip. Empty makes a version for a test build.'
-        type: string
-        required: false
-        default: ''
       sha:
         description: 'Commit to build. Only for a release: the commit that release-please tags. Empty builds the commit of the run.'
         type: string
@@ -69,38 +64,38 @@ jobs:
           ref: ${{ inputs.sha || github.sha }}
           fetch-depth: 0
 
-      # Each build gets its own version: a pre-release of the next patch
+      # The version comes from composer.json, where release-please writes it.
+      # On the commit that release-please tags, the zip gets that version.
+      # Each other build gets its own version: a pre-release of the next patch
       # version, <major>.<minor>.<patch + 1>-alpha<commits since the tag of the
       # last release>, with +<number>-<branch> on a pull request. A tester can
       # then tell the builds apart, and Shopware sees a newer build as an
       # update. The other PDK plug-ins put the commits in a fourth number
       # (myparcelnl/actions/pdk-prerelease), but Shopware removes that number
       # (Shopware\Core\Framework\Plugin\Util\VersionSanitizer). A build with
-      # a custom PDK gets +custom.<run id>. A release uses the version of
-      # release-please.
+      # a custom PDK gets +custom.<run id>.
       - name: 'Determine the version'
         id: version
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           BRANCH: ${{ github.head_ref }}
           RUN_ID: ${{ github.run_id }}
         shell: bash
         #language=bash
         run: |
-          if [[ -n "$RELEASE_VERSION" ]]; then
-            version="$RELEASE_VERSION"
+          base=$(jq -r .version composer.json)
+          IFS=. read -r major minor patch <<< "$base"
+
+          # Before the first release, the tag does not exist.
+          if git rev-parse --quiet --verify "refs/tags/v$base" > /dev/null; then
+            commits=$(git rev-list --count "v$base..HEAD")
           else
-            base=$(jq -r .version composer.json)
-            IFS=. read -r major minor patch <<< "$base"
+            commits=$(git rev-list --count HEAD)
+          fi
 
-            # Before the first release, the tag does not exist.
-            if git rev-parse --quiet --verify "refs/tags/v$base" > /dev/null; then
-              commits=$(git rev-list --count "v$base..HEAD")
-            else
-              commits=$(git rev-list --count HEAD)
-            fi
-
+          if [[ "$commits" == 0 && -z "$PR_NUMBER" && "$LINK_PHP_PDK" != 'true' && "$LINK_JS_PDK" != 'true' ]]; then
+            version="$base"
+          else
             version="$major.$minor.$((patch + 1))-alpha$commits"
 
             if [[ -n "$PR_NUMBER" ]]; then
