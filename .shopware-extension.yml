@@ -60,6 +60,8 @@ build:
           - composer.lock
           # Development and CI files. shopware-cli leaves out tests/ itself, and
           # does not accept wildcards here.
+          - .claude
+          - .shopware-extension.yml
           - .tmp
           - .superpowers
           - bin
