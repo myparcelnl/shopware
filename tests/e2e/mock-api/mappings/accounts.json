@@ -1,0 +1,38 @@
+{
+  "name": "The account of the API key",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPath": "/accounts"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "data": {
+        "accounts": [
+          {
+            "id": 9001,
+            "platform_id": 1,
+            "status": 2,
+            "general_settings": {
+              "order_mode": 0,
+              "is_test": 1,
+              "has_carrier_contract": 0
+            },
+            "shops": [
+              {
+                "id": 9002,
+                "name": "E2E test shop"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "name": "Standard delivery tomorrow with the options only_recipient and signature, for the delivery options in the checkout",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPath": "/delivery_options"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "data": {
+        "deliveries": [
+          {
+            "date": {
+              "date": "{{now offset='1 days' timezone='Europe/Amsterdam' format='yyyy-MM-dd'}} 00:00:00.000000",
+              "timezone_type": 3,
+              "timezone": "Europe/Amsterdam"
+            },
+            "possibilities": [
+              {
+                "type": "standard",
+                "package_type": "package",
+                "delivery_time_frames": [
+                  {
+                    "type": "start",
+                    "date_time": {
+                      "date": "{{now offset='1 days' timezone='Europe/Amsterdam' format='yyyy-MM-dd'}} 08:30:00.000000",
+                      "timezone_type": 3,
+                      "timezone": "Europe/Amsterdam"
+                    }
+                  },
+                  {
+                    "type": "end",
+                    "date_time": {
+                      "date": "{{now offset='1 days' timezone='Europe/Amsterdam' format='yyyy-MM-dd'}} 18:00:00.000000",
+                      "timezone_type": 3,
+                      "timezone": "Europe/Amsterdam"
+                    }
+                  }
+                ],
+                "shipment_options": [
+                  {
+                    "name": "only_recipient",
+                    "schema": {
+                      "type": "boolean",
+                      "enum": [
+                        true,
+                        false
+                      ]
+                    }
+                  },
+                  {
+                    "name": "signature",
+                    "schema": {
+                      "type": "boolean",
+                      "enum": [
+                        true,
+                        false
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

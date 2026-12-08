@@ -1,0 +1,23 @@
+{
+  "name": "The link to the label of a shipment",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPathPattern": "/shipment_labels/[0-9;]+"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "data": {
+        "pdfs": {
+          "url": "/pdfs/e2e-label"
+        }
+      }
+    }
+  }
+}

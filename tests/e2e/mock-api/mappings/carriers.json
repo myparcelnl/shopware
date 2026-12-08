@@ -1,0 +1,28 @@
+{
+  "name": "The carriers, for the delivery options in the checkout",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPathPattern": "/carriers(/[a-z_]+)?"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "data": {
+        "carriers": [
+          {
+            "id": 1,
+            "name": "postnl",
+            "human": "PostNL",
+            "meta": {}
+          }
+        ]
+      }
+    }
+  }
+}

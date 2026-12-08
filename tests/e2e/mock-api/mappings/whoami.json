@@ -1,0 +1,35 @@
+{
+  "name": "The principal of the API key",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "iam.api.myparcel.nl"
+    },
+    "urlPath": "/whoami"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "accountId": "9001",
+      "platform": "MYPARCEL_NL",
+      "features": [
+        "ORDER_NOTES"
+      ],
+      "shopIds": [
+        "9002"
+      ],
+      "principal": {
+        "type": "shop",
+        "id": "9002",
+        "accountId": "9001",
+        "platform": "MYPARCEL_NL",
+        "features": [
+          "ORDER_NOTES"
+        ]
+      }
+    }
+  }
+}

@@ -1,8 +1,9 @@
 name: '💨 Smoke test'
 
 # Installs the zip of the build workflow on a new shop with the latest
-# Shopware 6.7, and checks that the plug-in boots. bin/smoke-test.sh says why
-# the unit tests cannot run on that version.
+# Shopware 6.7, and checks that the plug-in boots. Then the E2E tests set up the
+# plug-in, take an order and export it, against a mock of the MyParcel API.
+# bin/smoke-test.sh says why the unit tests cannot run on that version.
 
 on:
   workflow_call:
@@ -30,15 +31,34 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Installs pnpm, the Node.js version from devEngines and Playwright.
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+
+      - name: 'Install the Playwright browser'
+        shell: bash
+        #language=bash
+        run: pnpm exec playwright install --with-deps chromium
+
       - uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.artifact }}
           path: dist
 
-      - name: 'Install the zip on the latest Shopware 6.7 with PHP ${{ matrix.php }}'
+      - name: 'Install the zip on the latest Shopware 6.7 with PHP ${{ matrix.php }} and run the E2E tests'
         shell: bash
         #language=bash
         env:
           ZIP: dist/${{ inputs.file }}
           PHP_VERSION: ${{ matrix.php }}
-        run: bin/smoke-test.sh "$ZIP"
+        run: bin/smoke-test.sh --e2e "$ZIP"
+
+      # The trace of a failed test opens in https://trace.playwright.dev.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-results-php${{ matrix.php }}
+          path: test-results/e2e
+          retention-days: 7

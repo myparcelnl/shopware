@@ -1,0 +1,21 @@
+{
+  "name": "No pickup locations, for the delivery options in the checkout",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPath": "/pickup_locations"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "data": {
+        "pickup_locations": []
+      }
+    }
+  }
+}
