@@ -38,7 +38,7 @@ directory name.
 
    `vendor/` comes from `composer.prod.json`, which `bin/prod-manifest.sh`
    writes from `composer.json`. Run that script after every change to
-   `composer.json`, and commit both it writes. `composer scope` stops when they
+   `composer.json`, and commit both files it writes. `composer scope` stops when they
    are out of date. The header of the script says why the shipped install needs
    a manifest of its own.
 
