@@ -48,8 +48,17 @@ jobs:
     with:
       sha: ${{ needs.release-please.outputs.sha }}
 
+  smoke-test:
+    needs: build
+    uses: ./.github/workflows/smoke-test.yml
+    permissions:
+      contents: read
+    with:
+      artifact: ${{ needs.build.outputs.artifact }}
+      file: ${{ needs.build.outputs.file }}
+
   upload:
-    needs: [release-please, build]
+    needs: [release-please, build, smoke-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -67,3 +76,13 @@ jobs:
         shell: bash
         #language=bash
         run: gh release upload "$TAG" "$ZIP" --repo "$GITHUB_REPOSITORY" --clobber
+
+  # release-please makes the release before the zip exists. Sends a Slack
+  # message when the release has no zip because a job failed.
+  notify-on-failure:
+    needs: [release-please, build, smoke-test, upload]
+    if: always() && contains(needs.*.result, 'failure')
+    uses: myparcelnl/actions/.github/workflows/notify-on-failure.yml@v6
+    permissions:
+      contents: read
+    secrets: inherit
