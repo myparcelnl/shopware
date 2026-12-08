@@ -1,0 +1,27 @@
+name: 'Post PR Artifacts'
+
+# Posts a comment on the pull request with a link to the zip of the build, the
+# same as the other PDK plug-ins. GitHub only runs a workflow_run workflow from
+# the default branch, so this starts to work after the merge to main.
+
+on:
+  workflow_run:
+    types:
+      - completed
+
+    workflows:
+      - '⚙️ On pull request'
+
+run-name: 'Post artifacts on PR #${{ github.event.workflow_run.pull_requests[0].number }}'
+
+jobs:
+  post-pr-artifacts:
+    runs-on: ubuntu-latest
+    # The action uses the token of the MyParcel app, not GITHUB_TOKEN.
+    permissions: {}
+    steps:
+      - uses: myparcelnl/actions/pr-post-artifacts@v6
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        with:
+          app-id: ${{ secrets.MYPARCEL_APP_ID }}
+          private-key: ${{ secrets.MYPARCEL_APP_PRIVATE_KEY }}

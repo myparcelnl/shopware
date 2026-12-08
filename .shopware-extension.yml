@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shopware/shopware-cli/main/internal/extension/config_schema.json
+#
+# Configuration for `shopware-cli extension package`, which makes the release
+# zip. The release workflow runs the pnpm builds and bin/scope.sh before it,
+# so shopware-cli only builds the Shopware admin module and packs the result.
+
+# Keeps the defaults of shopware-cli at the date we tested the build with.
+compatibility_date: '2026-02-11'
+
+build:
+  # shopware/core is in require-dev, so shopware-cli finds no constraint in
+  # require. It needs one to pick the Shopware version it builds against.
+  # Keep it equal to shopware/core in require-dev of composer.json: the pack
+  # hook below puts that one in the zip.
+  shopwareVersionConstraint: '>=6.7.12.1 <6.8'
+
+  zip:
+    # bin/scope.sh makes the vendor directory. The install of shopware-cli
+    # would put an unscoped vendor in the zip.
+    composer:
+      enabled: false
+
+    assets:
+      enabled: true
+      # Builds the admin module without a checkout of the Shopware admin.
+      enable_es_build_for_admin: true
+
+    pack:
+      # These run in the folder that shopware-cli zips, after the excludes
+      # below are removed.
+      before_hooks:
+        # shopware/core is in require-dev, so composer scope does not put
+        # Shopware in the vendor. A shop reads the constraint in require, and
+        # `extension validate` stops without it. The zip has no bin/, no tests/
+        # and no development install, so the dev keys point to nothing there.
+        - >-
+          jq '.require["shopware/core"] = ."require-dev"["shopware/core"]
+          | del(."require-dev", ."autoload-dev", .scripts)'
+          composer.json > composer.json.tmp && mv composer.json.tmp composer.json
+        - find src/Resources/app/administration -name '*.spec.js' -delete
+
+      excludes:
+        paths:
+          # Without package.json, bin/build-administration.sh in a shop does
+          # not run npm ci in the plug-in. The shop uses the built assets.
+          - package.json
+          - pnpm-lock.yaml
+          - pnpm-workspace.yaml
+          - .npmrc
+          - node_modules
+          - pdk.config.js
+          # Sources of the bundles that Vite builds. The built files are in
+          # src/Resources/public/pdk and src/Resources/app/storefront/dist.
+          - src/Resources/app/pdk
+          - src/Resources/app/storefront/src
+          - src/Resources/app/storefront/tsconfig.json
+          - src/Resources/app/storefront/vite.config.ts
+          # The pack hook changes composer.json, so the lock no longer matches
+          # it. The shop reads the installed packages from vendor/composer.
+          - composer.lock
+          # Development and CI files. shopware-cli leaves out tests/ itself, and
+          # does not accept wildcards here.
+          - .claude
+          - .shopware-extension.yml
+          - .tmp
+          - .superpowers
+          - bin
+          - coverage
+          - junit
+          - .phpunit.cache
+          - phpunit.xml
+          - phpstan-baseline.php
+          - scoper.inc.php
+          - scoper.vendor.inc.php
+          - codecov.yml
+          - AGENTS.md
+          - CONTRIBUTING.md
+          - release-please-config.json
+          - .release-please-manifest.json

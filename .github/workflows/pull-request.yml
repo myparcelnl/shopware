@@ -21,3 +21,19 @@ jobs:
     secrets: inherit
     with:
       ref: ${{ github.ref }}
+
+  # Gives each pull request a zip to install on a test shop, from the artifacts
+  # of the run.
+  build:
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+
+  smoke-test:
+    needs: build
+    uses: ./.github/workflows/smoke-test.yml
+    permissions:
+      contents: read
+    with:
+      artifact: ${{ needs.build.outputs.artifact }}
+      file: ${{ needs.build.outputs.file }}

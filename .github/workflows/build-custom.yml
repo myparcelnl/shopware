@@ -1,0 +1,42 @@
+name: '🔨 Build with custom pdk versions'
+run-name: 'Build with pdk@${{ inputs.php-pdk-ref }} and js-pdk@${{ inputs.js-pdk-ref }}'
+
+# Makes a zip with unreleased changes of the PDK, for a tester. The same inputs
+# as build-custom.yml of the other PDK plug-ins. The smoke test checks that the
+# zip installs and boots on the latest Shopware 6.7.
+
+on:
+  workflow_dispatch:
+    inputs:
+      php-pdk-ref:
+        default: 'main'
+        description: 'Ref of myparcelnl/pdk to use'
+
+      js-pdk-ref:
+        default: 'main'
+        description: 'Ref of myparcelnl/js-pdk to use'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: '${{ github.workflow }}-${{ github.ref }}-${{ inputs.php-pdk-ref }}-${{ inputs.js-pdk-ref }}'
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+    with:
+      php-pdk-ref: ${{ inputs.php-pdk-ref }}
+      js-pdk-ref: ${{ inputs.js-pdk-ref }}
+
+  smoke-test:
+    needs: build
+    uses: ./.github/workflows/smoke-test.yml
+    permissions:
+      contents: read
+    with:
+      artifact: ${{ needs.build.outputs.artifact }}
+      file: ${{ needs.build.outputs.file }}
