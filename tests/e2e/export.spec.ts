@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {loginToAdmin} from './support/admin';
-import {getMockRequests, routeMyParcelApi, takeLeakedRequests} from './support/mockApi';
+import {getMockRequests, routeMyParcelApi} from './support/mockApi';
 import {adminApi, allowTheNetherlands, createProduct, PRODUCT} from './support/shopApi';
 
 // bin/smoke-test.sh --e2e installs and activates the plug-in, and connects an
@@ -22,10 +22,9 @@ test.describe.serial('Install, set up, take an order and export it', () => {
   });
 
   test.afterEach(async () => {
-    expect(takeLeakedRequests(), 'Requests to MyParcel hosts that the mock does not answer').toEqual([]);
-
     const requests = await getMockRequests();
 
+    // Also a request to a MyParcel host that has no stub, such as acceptance.
     expect(requests.filter(({status}) => status === 404), 'Requests that the mock does not answer').toEqual([]);
     // The delivery options in the checkout use public endpoints without a key.
     expect(

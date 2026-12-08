@@ -1,0 +1,106 @@
+{
+  "name": "One PostNL contract with the options that the checkout and the export use",
+  "request": {
+    "method": "POST",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPath": "/shipments/capabilities/contract-definitions"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "items": [
+        {
+          "carrier": "POSTNL",
+          "contract": {
+            "id": 100,
+            "type": "MAIN"
+          },
+          "packageTypes": [
+            "PACKAGE",
+            "MAILBOX",
+            "DIGITAL_STAMP"
+          ],
+          "deliveryTypes": [
+            "STANDARD_DELIVERY",
+            "MORNING_DELIVERY",
+            "EVENING_DELIVERY",
+            "PICKUP_DELIVERY"
+          ],
+          "transactionTypes": [],
+          "collo": {
+            "max": 1
+          },
+          "physicalProperties": {
+            "weight": {
+              "min": {
+                "value": 0,
+                "unit": "g"
+              },
+              "max": {
+                "value": 30000,
+                "unit": "g"
+              }
+            }
+          },
+          "options": {
+            "requiresSignature": {
+              "isSelectedByDefault": false,
+              "isRequired": false,
+              "requires": [],
+              "excludes": []
+            },
+            "recipientOnlyDelivery": {
+              "isSelectedByDefault": false,
+              "isRequired": false,
+              "requires": [],
+              "excludes": []
+            },
+            "requiresAgeVerification": {
+              "isSelectedByDefault": false,
+              "isRequired": false,
+              "requires": [],
+              "excludes": []
+            },
+            "oversizedPackage": {
+              "isSelectedByDefault": false,
+              "isRequired": false,
+              "requires": [],
+              "excludes": []
+            },
+            "returnOnFirstFailedDelivery": {
+              "isSelectedByDefault": false,
+              "isRequired": false,
+              "requires": [],
+              "excludes": []
+            },
+            "insurance": {
+              "isSelectedByDefault": false,
+              "isRequired": false,
+              "requires": [],
+              "excludes": [],
+              "insuredAmount": {
+                "default": {
+                  "amount": 0,
+                  "currency": "EUR"
+                },
+                "min": {
+                  "amount": 0,
+                  "currency": "EUR"
+                },
+                "max": {
+                  "amount": 500000,
+                  "currency": "EUR"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "The carriers that the shipping rules of the shop use. carrier_id 1 is PostNL.",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPathPattern": "/shops/[0-9]+/shipping_rules/implications"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "data": {
+        "implications": [
+          {
+            "carrier_id": 1
+          }
+        ]
+      }
+    }
+  }
+}

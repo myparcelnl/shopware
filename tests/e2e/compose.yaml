@@ -1,0 +1,98 @@
+# The containers of bin/smoke-test.sh: a new shop, its database, a mock of the
+# MyParcel API and a DNS server. bin/smoke-test.sh sets the variables and runs
+# the steps in the shop. The network has fixed addresses, so one run at a time
+# can use it on a machine.
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.231.0.0/24
+
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 3s
+      retries: 40
+
+  # WireMock, see https://wiremock.org/docs/. The stubs are in
+  # mock-api/mappings. A request without a stub gets 404, and the journal at
+  # /__admin/requests keeps each request for the tests.
+  mock:
+    image: wiremock/wiremock:3.13.2
+    networks:
+      default:
+        ipv4_address: 10.231.0.10
+    ports:
+      - '127.0.0.1:${MOCK_PORT:-8443}:443'
+    volumes:
+      - ./mock-api/mappings:/home/wiremock/mappings:ro
+      - ./mock-api/__files:/home/wiremock/__files:ro
+      - ${CERTS:?}:/certs:ro
+    command:
+      - --https-port=443
+      - --https-keystore=/certs/mock.p12
+      - --keystore-type=PKCS12
+      - --keystore-password=mock-only
+      - --key-manager-password=mock-only
+      - --global-response-templating
+      # The checkout calls the API from the browser.
+      - --enable-stub-cors
+      - --disable-banner
+    healthcheck:
+      test: ['CMD', 'curl', '-fs', 'http://localhost:8080/__admin/health']
+      interval: 2s
+      retries: 30
+
+  # dnsmasq answers each name under the domains in mock-api/domains.txt with the
+  # address of the mock, also for a host that has no stub, and sends the other
+  # names to Docker. When it stops, the shop resolves no name at all, so no
+  # request can reach a real MyParcel environment.
+  dns:
+    image: alpine:3.22
+    networks:
+      default:
+        ipv4_address: 10.231.0.11
+    volumes:
+      - ./mock-api/domains.txt:/domains.txt:ro
+    entrypoint: ['sh', '-c']
+    command:
+      - |
+        apk add --no-cache dnsmasq > /dev/null
+        set --
+        while read -r domain; do
+          [ -n "$$domain" ] && set -- "$$@" "--address=/$$domain/10.231.0.10"
+        done < /domains.txt
+        exec dnsmasq --keep-in-foreground --no-resolv --server=127.0.0.11 --log-facility=- "$$@"
+    healthcheck:
+      test: ['CMD', 'nslookup', 'api.myparcel.nl', '127.0.0.1']
+      interval: 2s
+      retries: 30
+
+  shop:
+    image: ghcr.io/shopware/docker-dev:php${PHP_VERSION:-8.2}-node24-caddy
+    dns:
+      - 10.231.0.11
+    ports:
+      - '127.0.0.1:${SHOP_PORT:-8100}:8000'
+    environment:
+      APP_ENV: prod
+      APP_URL: http://localhost:${SHOP_PORT:-8100}
+      APP_SECRET: ${APP_SECRET:?}
+      DATABASE_URL: mysql://root:root@db:3306/shopware
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ${ZIP:?}:/tmp/MyParcelShopware.zip:ro
+      # update-ca-certificates in bin/smoke-test.sh adds it to the trusted CAs.
+      - ${CERTS:?}/cert.pem:/usr/local/share/ca-certificates/myparcel-mock.crt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      mock:
+        condition: service_healthy
+      dns:
+        condition: service_healthy

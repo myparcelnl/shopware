@@ -1,0 +1,30 @@
+{
+  "name": "Shipment 7001 with a barcode, as the API returns it after it made the label",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPath": "/shipments/7001"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "data": {
+        "shipments": [
+          {
+            "id": 7001,
+            "account_id": 9001,
+            "shop_id": 9002,
+            "carrier": 1,
+            "status": 2,
+            "barcode": "3SE2E0000007001"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "The shops of the account",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPath": "/shops"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "data": {
+        "shops": [
+          {
+            "id": 9002,
+            "name": "E2E test shop",
+            "account_id": 9001
+          }
+        ]
+      }
+    }
+  }
+}

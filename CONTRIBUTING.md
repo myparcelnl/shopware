@@ -124,24 +124,37 @@ They link a shipping method, turn on PostNL in the checkout, take an order as a
 guest and export it. Run `pnpm exec playwright install chromium` once before
 the first run. CI runs them with the smoke test.
 
-The tests use a mock of the MyParcel API, in `tests/e2e/mock-api`. The mock
-runs in its own container. On the docker network of the test, the host names in
-`tests/e2e/mock-api/hosts.txt` point to it, and the shop trusts its
-certificate. The browser gets the same answers through the published port. No
-request goes to a real MyParcel environment, so the tests need no API key.
+`tests/e2e/compose.yaml` has the containers: the shop, MariaDB, a mock of the
+MyParcel API and a DNS server. The tests need no API key, and no request goes
+to a real MyParcel environment:
 
-The browser cannot reach any other MyParcel host. It gets an empty answer from
-the asset hosts, such as `assets.myparcel.nl`. It does not send a request to any
-other MyParcel host, and the test fails when the page tries.
+- The mock is [WireMock](https://wiremock.org/docs/). Each file in
+  `tests/e2e/mock-api/mappings` is a
+  [stub](https://wiremock.org/docs/stubbing/) for one endpoint, in the shape
+  that the SDK models expect. Some use
+  [response templating](https://wiremock.org/docs/response-templating/).
+- The DNS server sends each host under the domains in
+  `tests/e2e/mock-api/domains.txt` to the mock, also a host without a stub,
+  such as the acceptance API. The shop trusts the certificate of the mock.
+- The browser sends its requests to those domains to the published port of
+  the mock. It gets an empty answer from the asset hosts, such as
+  `assets.myparcel.nl`.
 
-- When the plug-in calls an endpoint that the mock does not know, the mock
-  answers `404` and logs the request. Add the endpoint to
-  `tests/e2e/mock-api/routes.mjs`, in the shape that the SDK models expect.
+After each test, the tests read the
+[request journal](https://wiremock.org/docs/verifying/) of the mock. A test
+fails on a request that has no stub, and on a request of the shop without an
+API key.
+
+- When the plug-in calls an endpoint without a stub, the mock answers `404`.
+  Add a stub to `tests/e2e/mock-api/mappings`.
 - `KEEP=1 bin/smoke-test.sh --e2e <zip>` keeps the containers. Run the tests
   again with
   `SHOP_URL=http://localhost:8100 pnpm exec playwright test --config tests/e2e/playwright.config.ts`,
-  and read the mock log with `docker logs <name>-mock`.
-- When a test fails, CI uploads the trace as the artifact `e2e-results`.
+  and see the requests at `https://localhost:8443/__admin/requests`.
+- The network of `tests/e2e/compose.yaml` has fixed addresses, so run one
+  smoke test at a time.
+- When a test fails, CI uploads the trace as the artifact
+  `e2e-results-php<version>`.
 
 ## A build with an unreleased PDK
 

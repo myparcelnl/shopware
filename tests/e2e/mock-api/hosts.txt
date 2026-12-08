@@ -1,5 +1,0 @@
-api.myparcel.nl
-iam.api.myparcel.nl
-order.api.myparcel.nl
-printing.api.myparcel.nl
-address.api.myparcel.nl

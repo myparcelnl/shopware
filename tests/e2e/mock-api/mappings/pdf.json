@@ -1,0 +1,17 @@
+{
+  "name": "The label: a PDF with one empty page",
+  "request": {
+    "method": "GET",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPathPattern": "/pdfs/[a-z0-9-]+"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "label.pdf",
+    "headers": {
+      "Content-Type": "application/pdf"
+    }
+  }
+}

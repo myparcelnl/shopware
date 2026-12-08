@@ -1,0 +1,17 @@
+{
+  "name": "Creates one shipment with id 7001",
+  "request": {
+    "method": "POST",
+    "host": {
+      "equalTo": "api.myparcel.nl"
+    },
+    "urlPath": "/shipments"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": "{\"data\":{\"ids\":[{\"id\":7001,\"reference_identifier\":\"{{jsonPath request.body '$.data.shipments[0].reference_identifier'}}\"}]}}"
+  }
+}
