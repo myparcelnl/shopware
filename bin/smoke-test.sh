@@ -52,9 +52,9 @@ MOCK="${NAME}-mock"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CERTS="$(mktemp -d)"
 
-# The host names of the MyParcel API, one per line. On the docker network of
-# the test, they point to the mock in tests/e2e/mock-api. The E2E tests read the
-# same file for the browser.
+# The host names of the MyParcel API, one per line. In the shop container, they
+# point to the mock in tests/e2e/mock-api. The E2E tests read the same file for
+# the browser.
 API_HOSTS=()
 while IFS= read -r host; do
   [[ -n "${host}" ]] && API_HOSTS+=("${host}")
@@ -87,12 +87,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=${API_HOSTS[0]}" \
   -keyout "${CERTS}/key.pem" -out "${CERTS}/cert.pem" 2> /dev/null
 chmod 644 "${CERTS}"/*.pem
 
-aliases=()
-for host in "${API_HOSTS[@]}"; do
-  aliases+=(--network-alias "${host}")
-done
-
-docker run --detach --name "${MOCK}" --network "${NAME}" "${aliases[@]}" \
+docker run --detach --name "${MOCK}" --network "${NAME}" \
   --publish "127.0.0.1:${MOCK_PORT}:443" \
   --user root \
   --volume "${ROOT}/tests/e2e/mock-api:/mock:ro" \
@@ -100,13 +95,23 @@ docker run --detach --name "${MOCK}" --network "${NAME}" "${aliases[@]}" \
   --entrypoint node \
   "${IMAGE}" /mock/server.mjs > /dev/null
 
+# Pins the API hosts to the mock in the shop container. Docker DNS sends a name
+# that it does not know to the DNS of the host, so with a network alias, a
+# stopped mock would let the shop send its requests to the real MyParcel API.
+# With /etc/hosts, the shop gets a connection error instead.
+MOCK_IP="$(docker inspect --format "{{(index .NetworkSettings.Networks \"${NAME}\").IPAddress}}" "${MOCK}")"
+hosts=()
+for host in "${API_HOSTS[@]}"; do
+  hosts+=(--add-host "${host}:${MOCK_IP}")
+done
+
 docker run --detach --name "${DB}" --network "${NAME}" \
   --env MARIADB_ROOT_PASSWORD=root \
   --health-cmd 'healthcheck.sh --connect --innodb_initialized' \
   --health-interval 3s \
   mariadb:11 > /dev/null
 
-docker run --detach --name "${WEB}" --network "${NAME}" \
+docker run --detach --name "${WEB}" --network "${NAME}" "${hosts[@]}" \
   --env APP_ENV=prod \
   --publish "127.0.0.1:${SHOP_PORT}:8000" \
   --env APP_URL="http://localhost:${SHOP_PORT}" \

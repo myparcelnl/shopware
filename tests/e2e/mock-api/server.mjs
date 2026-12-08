@@ -1,7 +1,8 @@
 // A mock of the MyParcel API for the E2E test.
 //
 // bin/smoke-test.sh runs this in its own container, on the docker network of
-// the test shop, with the host names of the MyParcel API as network aliases.
+// the test shop. /etc/hosts of the shop points the host names of the MyParcel
+// API to this container.
 // The shop trusts the certificate of this server, so each request of the
 // plug-in to the MyParcel API comes here. No request goes to a real MyParcel
 // environment.

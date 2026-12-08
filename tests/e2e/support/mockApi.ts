@@ -11,7 +11,7 @@ export interface MockRequest {
   body: unknown;
 }
 
-// bin/smoke-test.sh reads the same file for the docker network aliases.
+// bin/smoke-test.sh reads the same file for /etc/hosts of the shop.
 const API_HOSTS = new Set(
   readFileSync(new URL('../mock-api/hosts.txt', import.meta.url), 'utf8')
     .split('\n')
@@ -28,7 +28,7 @@ const leakedRequests: string[] = [];
 
 /**
  * Sends each request of the page to the MyParcel API to the mock instead. The
- * shop reaches the mock by its docker network aliases; the browser runs on the
+ * shop reaches the mock through its /etc/hosts; the browser runs on the
  * host, so it goes to the published port with the original host name in
  * X-Mock-Host.
  *
