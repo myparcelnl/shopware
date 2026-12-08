@@ -9,6 +9,10 @@ export interface MockRequest {
   path: string;
   query: Record<string, string>;
   body: unknown;
+  authorization: string | null;
+  status: number;
+  /** True for a request of the page, false for a request of the shop. */
+  fromBrowser: boolean;
 }
 
 // bin/smoke-test.sh reads the same file for /etc/hosts of the shop.

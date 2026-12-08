@@ -21,8 +21,17 @@ test.describe.serial('Install, set up, take an order and export it', () => {
     await routeMyParcelApi(page);
   });
 
-  test.afterEach(() => {
+  test.afterEach(async () => {
     expect(takeLeakedRequests(), 'Requests to MyParcel hosts that the mock does not answer').toEqual([]);
+
+    const requests = await getMockRequests();
+
+    expect(requests.filter(({status}) => status === 404), 'Requests that the mock does not answer').toEqual([]);
+    // The delivery options in the checkout use public endpoints without a key.
+    expect(
+      requests.filter(({fromBrowser, authorization}) => !fromBrowser && !authorization),
+      'Requests of the shop without an API key',
+    ).toEqual([]);
   });
 
   test('links the Standard shipping method to the package type', async ({page}) => {

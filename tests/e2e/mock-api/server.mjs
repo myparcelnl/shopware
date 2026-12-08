@@ -9,7 +9,7 @@
 //
 // GET /__requests returns each request that the server got, so a test can
 // check what the plug-in sent. A request without a route gets 404 and a line in
-// the log.
+// the log, and the E2E test fails on it.
 
 import {createServer} from 'node:https';
 import {readFileSync} from 'node:fs';
@@ -18,7 +18,7 @@ import {routes} from './routes.mjs';
 const PORT = Number(process.env.PORT ?? 443);
 const CERT_DIR = process.env.CERT_DIR ?? '/certs';
 
-/** @type {Array<{method: string, host: string, path: string, query: Record<string, string>, body: unknown}>} */
+/** @type {Array<{method: string, host: string, path: string, query: Record<string, string>, body: unknown, authorization: string | null, status: number, fromBrowser: boolean}>} */
 const requests = [];
 
 const readBody = (request) =>
@@ -74,16 +74,25 @@ const server = createServer(
     }
 
     const body = await readBody(request);
-    const entry = {method: request.method, host, path, query: Object.fromEntries(url.searchParams), body};
-
-    requests.push(entry);
-
     const route = routes.find(
       (candidate) =>
         candidate.method === request.method &&
         (candidate.host === undefined || candidate.host === host) &&
         candidate.path.test(path),
     );
+    const entry = {
+      method: request.method,
+      host,
+      path,
+      query: Object.fromEntries(url.searchParams),
+      body,
+      authorization: request.headers.authorization ?? null,
+      status: route ? route.status ?? 200 : 404,
+      // Only the router of the E2E test sends X-Mock-Host.
+      fromBrowser: 'x-mock-host' in request.headers,
+    };
+
+    requests.push(entry);
 
     if (!route) {
       console.log(`404 ${request.method} ${host}${url.pathname}${url.search}`);
