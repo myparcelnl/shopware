@@ -161,7 +161,7 @@ rm -rf "${TARGET_DIR}/.cache" \
 # The classmap still points at the old file list. It is optimized but not
 # authoritative, so PSR-4 resolves a class it is missing and a failure here
 # costs speed, not correctness.
-"${COMPOSER_CMD}" dump-autoload --no-dev --optimize --no-interaction \
+COMPOSER=composer.prod.json "${COMPOSER_CMD}" dump-autoload --optimize --no-interaction \
   || echo "warning: could not dump the autoloader. It stays stale until the next scope." >&2
 
 echo "Done. The linked PDK is scoped into vendor/myparcelnl/pdk."

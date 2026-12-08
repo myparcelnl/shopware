@@ -58,6 +58,10 @@ build:
           # The pack hook changes composer.json, so the lock no longer matches
           # it. The shop reads the installed packages from vendor/composer.
           - composer.lock
+          # The manifest the vendor directory was installed from, and its lock.
+          # Both are build input: see bin/prod-manifest.sh.
+          - composer.prod.json
+          - composer.prod.lock
           # Development and CI files. shopware-cli leaves out tests/ itself, and
           # does not accept wildcards here.
           - .claude

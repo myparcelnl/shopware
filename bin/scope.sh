@@ -46,6 +46,15 @@ restore_vendor() {
 
 trap restore_vendor EXIT
 
+# The shipped vendor comes from composer.prod.json, not from composer.json with
+# --no-dev. bin/prod-manifest.sh says why, and writes both files. One that no
+# longer matches composer.json installs a set nobody asked for, so stop here
+# instead of shipping it.
+if ! bin/prod-manifest.sh --check; then
+  echo "Run bin/prod-manifest.sh, then commit composer.prod.json and composer.prod.lock." >&2
+  exit 1
+fi
+
 # Composer considers an already scoped vendor up to date ("Nothing to install"),
 # which would feed php-scoper its own output.
 echo "==> Installing dependencies"
@@ -54,10 +63,11 @@ rm -rf "${BACKUP_DIR}"
 if [[ -d "${VENDOR_DIR}" ]]; then
   mv "${VENDOR_DIR}" "${BACKUP_DIR}"
 fi
-"${COMPOSER_CMD}" install --no-dev --no-interaction --no-progress
+COMPOSER=composer.prod.json "${COMPOSER_CMD}" install --no-interaction --no-progress
 
 # Installed outside vendor/ because everything in there gets scoped, and a scoped
-# scoper cannot scope. That is also why --no-dev above does not lose it.
+# scoper cannot scope. That is also why the install above does not lose it:
+# composer.prod.json has no require-dev at all.
 if [[ ! -f "${SCOPER_STAMP}" ]] || [[ "$(cat "${SCOPER_STAMP}")" != "${SCOPER_TARGET}" ]]; then
   echo "==> Installing php-scoper ${SCOPER_TARGET}"
   rm -rf "${SCOPER_DIR}"
@@ -91,7 +101,7 @@ mv "${SCOPED_DIR}" "${VENDOR_DIR}"
 # unscoped install no longer match. Optimized but not authoritative, so a new
 # class in src/ still resolves via PSR-4 without re-scoping.
 echo "==> Dumping autoloader"
-"${COMPOSER_CMD}" dump-autoload --no-dev --optimize --no-interaction
+COMPOSER=composer.prod.json "${COMPOSER_CMD}" dump-autoload --optimize --no-interaction
 
 # The one thing worth asserting: a silently unprefixed http-foundation would mean
 # two Symfony versions in one process, which fails far away from here.
