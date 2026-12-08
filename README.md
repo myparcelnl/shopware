@@ -5,12 +5,8 @@
 Create MyParcel shipments and labels from your Shopware orders, and show the
 MyParcel delivery options in your checkout. For Shopware 6.7, from 6.7.12.
 
-> **Status: under construction.** This plug-in is being built as part of epic
-> [INT-1748](https://myparcelnl.atlassian.net/browse/INT-1748). It is not
-> released and not ready for use in a shop.
->
-> For Shopware 6.5 and 6.6, use [myparcelnl/shopware6](https://github.com/myparcelnl/shopware6),
-> which stays available and receives security fixes.
+For Shopware 6.5 and 6.6, use [myparcelnl/shopware6](https://github.com/myparcelnl/shopware6),
+which stays available and receives security fixes.
 
 ## Requirements
 
