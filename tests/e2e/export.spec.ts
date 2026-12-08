@@ -136,6 +136,8 @@ test.describe.serial('Install, set up, take an order and export it', () => {
   });
 
   test('exports the order to MyParcel from the order list', async ({page}) => {
+    const shipmentPosts = async () =>
+      (await getMockRequests()).filter(({method, path}) => method === 'POST' && path === '/shipments');
     const api = await adminApi();
     const response = await api.get(`/api/order/${orderId}`);
     const {data: order} = (await response.json()) as {data: {orderNumber: string}};
@@ -148,14 +150,16 @@ test.describe.serial('Install, set up, take an order and export it', () => {
     const row = page.locator('.sw-data-grid__row', {hasText: order.orderNumber});
 
     await row.locator('.sw-data-grid__cell--selection input[type="checkbox"]').check();
+
+    // The order is not exported yet, so the request below comes from the button.
+    expect(await shipmentPosts()).toHaveLength(0);
+
     await page.locator('.myparcel-bulk-action', {hasText: /^Export$/}).click();
 
     // The plug-in sends the shipment with the options from the checkout.
-    await expect
-      .poll(async () => (await getMockRequests()).filter(({method, path}) => method === 'POST' && path === '/shipments'))
-      .toHaveLength(1);
+    await expect.poll(shipmentPosts).toHaveLength(1);
 
-    const [request] = (await getMockRequests()).filter(({method, path}) => method === 'POST' && path === '/shipments');
+    const [request] = await shipmentPosts();
     const [shipment] = (request.body as {data: {shipments: Array<Record<string, any>>}}).data.shipments;
 
     expect(shipment.carrier).toBe(1);
