@@ -36,12 +36,6 @@ directory name.
    change. `make scope`, from the root of the docker environment, does the same
    and clears the Shopware cache.
 
-   `vendor/` comes from `composer.prod.json`, which `bin/prod-manifest.sh`
-   writes from `composer.json`. Run that script after every change to
-   `composer.json`, and commit both files it writes. `composer scope` stops when they
-   are out of date. The header of the script says why the shipped install needs
-   a manifest of its own.
-
 2. Import the translations:
 
    ```shell
@@ -117,10 +111,10 @@ pnpm test:storefront
 - The Shopware versions that the plug-in supports are in two places: in
   `require-dev` of `composer.json` and in `shopwareVersionConstraint` of
   `.shopware-extension.yml`. Change both.
-- A Dependabot pull request changes `composer.json` and `composer.lock`, and
-  leaves `composer.prod.json` and `composer.prod.lock` behind. Run
-  `bin/prod-manifest.sh` on the branch and commit what it writes, or the build
-  stops.
+- The `provide` block in `composer.json` copies the `replace` list of
+  `shopware/core`. Without it, Composer picks Shopware to supply those
+  polyfills, which puts a copy of Shopware in the shipped `vendor/`.
+  `composer scope` stops when that happens. INT-2433 removes the block.
 - The tests and PHPStan run on Shopware 6.7.12. From 6.7.13, Shopware needs
   `psr/container` 2 and the PDK needs 1, so composer cannot install both.
   `bin/smoke-test.sh <zip>` installs a release zip on a new shop with the
@@ -192,7 +186,6 @@ To use a local PDK checkout:
 
    ```shell
    composer update myparcelnl/pdk
-   bin/prod-manifest.sh
    composer scope; bin/scope-pdk.sh
    ```
 
@@ -201,10 +194,8 @@ To use a local PDK checkout:
 
 3. Run `composer watch` **on the host**. It scopes the PDK again after each change.
 
-Before you commit, remove the path repository and run `composer update myparcelnl/pdk`,
-`bin/prod-manifest.sh` and `composer scope` again. The path repository is in
-`composer.prod.json` as well, so a commit of that file points at a directory
-that only your machine has.
+Before you commit, remove the path repository and run `composer update myparcelnl/pdk`
+and `composer scope` again.
 
 To use a local js-pdk checkout, mount it in the web container on its host path,
 and add `link:` overrides to `pnpm-workspace.yaml`. Do not commit them.

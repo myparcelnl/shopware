@@ -17,9 +17,9 @@
 
 set -Eeuo pipefail
 
-# Composer puts vendor/bin on PATH while it runs a script, and a scoped vendor
-# carries a prefixed composer there that fails on its own command line.
-# COMPOSER_BINARY names the composer that started this script.
+# COMPOSER_BINARY names the composer that started this script. Use it, so a run
+# through a composer script takes the same binary, and the script does not need
+# composer on PATH.
 COMPOSER_CMD="${COMPOSER_BINARY:-composer}"
 
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
