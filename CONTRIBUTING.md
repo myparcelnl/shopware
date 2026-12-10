@@ -117,31 +117,6 @@ pnpm test:storefront
   latest Shopware 6.7, and checks that the plug-in boots. Run it on the host:
   it starts its own containers. CI runs it on each pull request.
 
-### Security advisories in the smoke test
-
-`bin/smoke-test.sh` puts `shopware/administration`, `shopware/core`,
-`shopware/elasticsearch` and `shopware/storefront` on
-`policy.advisories.ignore` in the shop that it creates. Composer 2.11 does not
-install a package that a security advisory covers, and the ranges that
-Packagist gives for the advisories of Shopware reach past the release that
-fixes them. Without the ignore, composer blocks every Shopware 6.7 release and
-the shop cannot be created.
-
-- The ignore holds for those four packages. The other packages of the shop
-  keep the check. `--no-blocking` and `policy.advisories.block: false` would
-  drop the check for all of them.
-- An ignore per advisory id does not work, because each new advisory of
-  Shopware blocks the newest release again.
-- The shop installs the newest Shopware release, which no newer release fixes,
-  and the plug-in from the zip. The zip brings its own scoped vendor, so
-  composer installs no dependency of the plug-in there. The shop listens on
-  127.0.0.1, holds no data, and the script removes the containers and their
-  volumes at the end.
-- The ignore is temporary. Packagist caps these ranges in
-  [composer/packagist#2027](https://github.com/composer/packagist/issues/2027).
-  Remove the ignore when the ranges are correct again, and check that the
-  smoke test still creates the shop.
-
 ## E2E tests
 
 `bin/smoke-test.sh --e2e <zip>` also runs the Playwright tests in `tests/e2e`.

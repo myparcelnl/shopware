@@ -106,22 +106,7 @@ echo "==> Starting MariaDB, the MyParcel API mock, the DNS server and the shop w
 "${COMPOSE[@]}" exec -T --user root shop update-ca-certificates > /dev/null
 
 echo "==> Creating a Shopware ${SHOPWARE_VERSION} project"
-quiet "composer create-project shopware/production . '${SHOPWARE_VERSION}' --no-interaction --no-progress --no-install"
-
-# Composer 2.11 does not install a package that a security advisory covers.
-# The ranges that Packagist gives for the advisories of Shopware reach past
-# the release that fixes them, so composer blocks every Shopware 6.7 release,
-# the newest one included, and the project cannot be created. An ignore per
-# advisory id does not help: the next advisory blocks the newest release
-# again.
-#
-# The ignore holds for the packages of Shopware only, and the other packages
-# of the shop keep the check. It is temporary: Packagist caps these ranges in
-# https://github.com/composer/packagist/issues/2027. CONTRIBUTING.md, under
-# "Security advisories in the smoke test", says what the ignore covers, what
-# it does not, and when to remove it.
-quiet "composer config --json policy.advisories.ignore '[\"shopware/administration\", \"shopware/core\", \"shopware/elasticsearch\", \"shopware/storefront\"]'"
-quiet "composer install --no-interaction --no-progress"
+quiet "composer create-project shopware/production . '${SHOPWARE_VERSION}' --no-interaction --no-progress"
 web "composer show shopware/core | grep -m1 '^versions'"
 
 echo "==> Installing Shopware"
