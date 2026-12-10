@@ -70,6 +70,17 @@ web() {
   "${COMPOSE[@]}" exec -T shop bash -c "$1"
 }
 
+# Runs a command in the shop and keeps its output out of the log, but shows the
+# output when the command fails. composer --quiet also hides the reason why
+# composer stops, and a failure then says nothing.
+quiet() {
+  local output
+  if ! output="$(web "$1" 2>&1)"; then
+    printf '%s\n' "${output}" >&2
+    return 1
+  fi
+}
+
 # A certificate for each host under the domains of the mock, also for a host
 # that has no stub, so the shop gets a 404 from the mock and not a TLS error.
 san=''
@@ -95,7 +106,7 @@ echo "==> Starting MariaDB, the MyParcel API mock, the DNS server and the shop w
 "${COMPOSE[@]}" exec -T --user root shop update-ca-certificates > /dev/null
 
 echo "==> Creating a Shopware ${SHOPWARE_VERSION} project"
-web "composer create-project shopware/production . '${SHOPWARE_VERSION}' --no-interaction --no-progress --quiet"
+quiet "composer create-project shopware/production . '${SHOPWARE_VERSION}' --no-interaction --no-progress"
 web "composer show shopware/core | grep -m1 '^versions'"
 
 echo "==> Installing Shopware"
