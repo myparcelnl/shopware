@@ -109,17 +109,17 @@ echo "==> Creating a Shopware ${SHOPWARE_VERSION} project"
 quiet "composer create-project shopware/production . '${SHOPWARE_VERSION}' --no-interaction --no-progress --no-install"
 
 # Composer 2.11 does not install a package that a security advisory covers.
-# Shopware gives the range of an advisory as ">=6.7.0.0<6.7.13.1", without a
-# separator between the two bounds, and composer also matches the releases
-# above the fix. Every Shopware 6.7 release is blocked that way, the newest
-# one too, so the project cannot be created.
+# The ranges that Packagist gives for the advisories of Shopware reach past
+# the release that fixes them, so composer blocks every Shopware 6.7 release,
+# the newest one included, and the project cannot be created. An ignore per
+# advisory id does not help: the next advisory blocks the newest release
+# again.
 #
-# An ignore per advisory id does not hold, because the next advisory of
-# Shopware blocks the newest release again, and --no-blocking turns the
-# policy off for every package. The ignore is therefore on the packages of
-# Shopware itself, and the other packages of the shop keep the check. There
-# is no newer Shopware release to install, and the script removes the shop
-# again at the end.
+# The ignore holds for the packages of Shopware only, and the other packages
+# of the shop keep the check. It is temporary: Packagist caps these ranges in
+# https://github.com/composer/packagist/issues/2027. CONTRIBUTING.md, under
+# "Security advisories in the smoke test", says what the ignore covers, what
+# it does not, and when to remove it.
 quiet "composer config --json policy.advisories.ignore '[\"shopware/administration\", \"shopware/core\", \"shopware/elasticsearch\", \"shopware/storefront\"]'"
 quiet "composer install --no-interaction --no-progress"
 web "composer show shopware/core | grep -m1 '^versions'"
