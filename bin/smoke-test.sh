@@ -70,6 +70,17 @@ web() {
   "${COMPOSE[@]}" exec -T shop bash -c "$1"
 }
 
+# Runs a command in the shop and keeps its output out of the log, but shows the
+# output when the command fails. composer --quiet also hides the reason why
+# composer stops, and a failure then says nothing.
+quiet() {
+  local output
+  if ! output="$(web "$1" 2>&1)"; then
+    printf '%s\n' "${output}" >&2
+    return 1
+  fi
+}
+
 # A certificate for each host under the domains of the mock, also for a host
 # that has no stub, so the shop gets a 404 from the mock and not a TLS error.
 san=''
@@ -95,7 +106,22 @@ echo "==> Starting MariaDB, the MyParcel API mock, the DNS server and the shop w
 "${COMPOSE[@]}" exec -T --user root shop update-ca-certificates > /dev/null
 
 echo "==> Creating a Shopware ${SHOPWARE_VERSION} project"
-web "composer create-project shopware/production . '${SHOPWARE_VERSION}' --no-interaction --no-progress --quiet"
+quiet "composer create-project shopware/production . '${SHOPWARE_VERSION}' --no-interaction --no-progress --no-install"
+
+# Composer 2.11 does not install a package that a security advisory covers.
+# Shopware gives the range of an advisory as ">=6.7.0.0<6.7.13.1", without a
+# separator between the two bounds, and composer also matches the releases
+# above the fix. Every Shopware 6.7 release is blocked that way, the newest
+# one too, so the project cannot be created.
+#
+# An ignore per advisory id does not hold, because the next advisory of
+# Shopware blocks the newest release again, and --no-blocking turns the
+# policy off for every package. The ignore is therefore on the packages of
+# Shopware itself, and the other packages of the shop keep the check. There
+# is no newer Shopware release to install, and the script removes the shop
+# again at the end.
+quiet "composer config --json policy.advisories.ignore '[\"shopware/administration\", \"shopware/core\", \"shopware/elasticsearch\", \"shopware/storefront\"]'"
+quiet "composer install --no-interaction --no-progress"
 web "composer show shopware/core | grep -m1 '^versions'"
 
 echo "==> Installing Shopware"
