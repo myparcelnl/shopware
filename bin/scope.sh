@@ -62,7 +62,7 @@ fi
 # 3 MB. The "provide" block in composer.json keeps it out. The install stays
 # green when a name goes missing from that block, so assert the result here.
 # @TODO INT-2433: drop this check and the "provide" block once the lock can move
-# past shopware/core 6.7.13, which carries no replace list any more.
+# past shopware/core 6.7.13: from 6.7.14.0 it has no replace list any more.
 if [[ -d "${VENDOR_DIR}/shopware" ]]; then
   echo "error: vendor/shopware exists, so the production install pulled in Shopware." >&2
   echo "Compare the \"provide\" block in composer.json with the \"replace\" list of shopware/core." >&2
