@@ -263,9 +263,14 @@ uses it and does not declare it. Remove it when the builder declares it.
 Each runner keeps its own list of migrations, so never put a migration in both
 directories. A Shopware migration is a `MigrationStep` class named
 `Migration<timestamp><Name>`. A PDK migration is a file named
-`YYYY_MM_DD_HHMMSS_<name>.php`. Do not add a PDK migration before
-[INT-2154](https://myparcelnl.atlassian.net/browse/INT-2154) is done: the plug-in
-does not run the PDK installer yet.
+`YYYY_MM_DD_HHMMSS_<name>.php`. The PDK installer finds it by that name, so a
+PDK migration needs no registration; `MyParcel\Shopware\Pdk\Installer\MigrationService`
+registers none.
+
+`MyParcelShopware::install()` and `::update()` call the PDK installer, which
+stores the default settings on a fresh install, records the version it installed
+and runs the PDK migrations that the shop has not had yet. `::uninstall()`
+reverses them, unless the merchant keeps the data.
 
 ## Account from the console
 

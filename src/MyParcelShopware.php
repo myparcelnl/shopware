@@ -6,6 +6,7 @@ namespace MyParcel\Shopware;
 
 use Doctrine\DBAL\Connection;
 use MyParcelNL\Pdk\Base\Pdk as BasePdk;
+use MyParcelNL\Pdk\Facade\Installer;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcel\Shopware\Pdk\PdkBootstrapper;
 use MyParcel\Shopware\Pdk\Product\ProductCustomFieldSet;
@@ -17,6 +18,7 @@ use Shopware\Core\Framework\Plugin\Context\InstallContext;
 use Shopware\Core\Framework\Plugin\Context\UninstallContext;
 use Shopware\Core\Framework\Plugin\Context\UpdateContext;
 use Shopware\Core\System\SystemConfig\CachedSystemConfigLoader;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 // The plugin ships its own (php-scoper prefixed) vendor directory with the
@@ -41,14 +43,18 @@ class MyParcelShopware extends Plugin
     }
 
     /**
-     * Creates the custom field set for the product settings. The tables come from
-     * the migrations in src/Migration.
+     * Runs the PDK installer, which stores the default settings of the PDK and
+     * the version it installed, and creates the custom field set for the product
+     * settings. The tables come from the migrations in src/Migration.
      */
     public function install(InstallContext $installContext): void
     {
         parent::install($installContext);
 
         $this->bootPdkForLifecycle($installContext->getCurrentPluginVersion());
+
+        Installer::install();
+
         $this->createProductCustomFieldSet()->sync($installContext->getContext());
     }
 
@@ -65,6 +71,12 @@ class MyParcelShopware extends Plugin
         if ($uninstallContext->keepUserData()) {
             return;
         }
+
+        $this->bootPdkForLifecycle($uninstallContext->getCurrentPluginVersion());
+
+        // Reverses the PDK migrations this shop ran, so it goes before the
+        // settings below: the migrations read and write the same rows.
+        Installer::uninstall();
 
         $connection = $this->container->get(Connection::class);
 
@@ -89,9 +101,10 @@ class MyParcelShopware extends Plugin
 
     /**
      * Clears the compiled PDK container, so the new plugin version does not
-     * use the definitions of the old one. Then syncs the custom field set with the
-     * plugin definition: it adds a field for each new PDK setting and resets the
-     * labels and the config of the existing fields, also when a merchant edited them.
+     * use the definitions of the old one. Then runs the PDK migrations of the new
+     * version, and syncs the custom field set with the plugin definition: it adds
+     * a field for each new PDK setting and resets the labels and the config of the
+     * existing fields, also when a merchant edited them.
      */
     public function update(UpdateContext $updateContext): void
     {
@@ -111,6 +124,12 @@ class MyParcelShopware extends Plugin
         $this->bootPdkForLifecycle($updateContext->getUpdatePluginVersion());
 
         Pdk::clearCache();
+
+        // The installer runs the PDK migrations that this shop has not had yet.
+        // It keeps the settings of the merchant as long as install() stored the
+        // version. A shop without a stored version counts as a fresh install, so
+        // the default settings go over the ones it has, the API key included.
+        Installer::install();
 
         $this->createProductCustomFieldSet()->sync($updateContext->getContext());
     }
@@ -134,11 +153,16 @@ class MyParcelShopware extends Plugin
 
     /**
      * Boots the PDK without the Shopware services: the plugin's own services are
-     * not in the container while it is installed, updated or uninstalled. Nothing
-     * here resolves them.
+     * not in the container while it is installed, updated or uninstalled. The PDK
+     * installer reads and writes settings, so it gets the storage on its own,
+     * built from a Shopware service that is in the container.
      */
     private function bootPdkForLifecycle(string $version): void
     {
+        PdkBootstrapper::setConfigStorage(
+            new SystemConfigStorage($this->container->get(SystemConfigService::class))
+        );
+
         PdkBootstrapper::boot($version, dirname(__DIR__), '', BasePdk::MODE_DEVELOPMENT);
     }
 
