@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace MyParcel\Shopware;
 
 use Doctrine\DBAL\Connection;
+use Monolog\Handler\RotatingFileHandler;
+use Monolog\Level;
+use Monolog\Logger;
 use MyParcelNL\Pdk\Base\Pdk as BasePdk;
 use MyParcelNL\Pdk\Facade\Installer;
 use MyParcelNL\Pdk\Facade\Pdk;
 use MyParcel\Shopware\Pdk\PdkBootstrapper;
 use MyParcel\Shopware\Pdk\Product\ProductCustomFieldSet;
 use MyParcel\Shopware\Pdk\Storage\SystemConfigStorage;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Shopware\Core\Framework\Adapter\Cache\CacheInvalidator;
 use Shopware\Core\Framework\Plugin;
@@ -30,6 +34,12 @@ if (is_file($autoloader)) {
 
 class MyParcelShopware extends Plugin
 {
+    /**
+     * Kept the same as max_files of the myparcel handler in
+     * Resources/config/packages/monolog.yaml.
+     */
+    private const LOG_MAX_FILES = 14;
+
     public function build(ContainerBuilder $container): void
     {
         parent::build($container);
@@ -156,16 +166,38 @@ class MyParcelShopware extends Plugin
     /**
      * Boots the PDK without the Shopware services: the plugin's own services are
      * not in the container while it is installed, updated or uninstalled. The PDK
-     * installer reads and writes settings, so it gets the storage on its own,
-     * built from a Shopware service that is in the container.
+     * installer reads and writes settings and logs what it does, so it gets the
+     * storage and the logger on their own, built from what is in the container.
      */
     private function bootPdkForLifecycle(string $version): void
     {
+        PdkBootstrapper::setLogger($this->createLifecycleLogger());
+
         PdkBootstrapper::setConfigStorage(
             new SystemConfigStorage($this->container->get(SystemConfigService::class))
         );
 
         PdkBootstrapper::boot($version, dirname(__DIR__), '', BasePdk::MODE_DEVELOPMENT);
+    }
+
+    /**
+     * The logger of the plug-in lifecycle, which writes to the file the rest of
+     * the plug-in writes to.
+     *
+     * build() declares the Monolog channel "myparcel", and Shopware runs it only
+     * while the plug-in is active. An install and an uninstall run while it is
+     * not, so the channel is not in the container there. This builds the handler
+     * that Resources/config/packages/monolog.yaml declares; keep the two in step.
+     */
+    private function createLifecycleLogger(): LoggerInterface
+    {
+        $path = sprintf(
+            '%s/myparcel_%s.log',
+            (string) $this->container->getParameter('kernel.logs_dir'),
+            (string) $this->container->getParameter('kernel.environment')
+        );
+
+        return new Logger('myparcel', [new RotatingFileHandler($path, self::LOG_MAX_FILES, Level::Info)]);
     }
 
     private function createProductCustomFieldSet(): ProductCustomFieldSet
