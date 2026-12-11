@@ -72,17 +72,19 @@ class MyParcelShopware extends Plugin
             return;
         }
 
-        $this->bootPdkForLifecycle($uninstallContext->getCurrentPluginVersion());
-
-        // Reverses the PDK migrations this shop ran, so it goes before the
-        // settings below: the migrations read and write the same rows.
-        Installer::uninstall();
-
         $connection = $this->container->get(Connection::class);
 
         $this->createProductCustomFieldSet()->remove($uninstallContext->getContext());
 
         $connection->executeStatement('DROP TABLE IF EXISTS `myparcel_order_shipment`, `myparcel_order_data`');
+
+        // Reverses the PDK migrations this shop ran. They read and write the
+        // settings, so this goes after the steps that do not need them and
+        // before the delete below. A migration that throws then leaves the two
+        // steps above done and the settings in place, for a second uninstall.
+        $this->bootPdkForLifecycle($uninstallContext->getCurrentPluginVersion());
+
+        Installer::uninstall();
 
         // The settings go last: when a step above fails, the API key and the
         // settings stay, and a second uninstall cleans up.
