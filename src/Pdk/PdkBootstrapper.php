@@ -14,6 +14,7 @@ use MyParcel\Shopware\Pdk\Cart\Repository\PdkCartRepository;
 use MyParcel\Shopware\Pdk\Cron\SynchronousCronService;
 use MyParcel\Shopware\Pdk\Currency\EuroCurrency;
 use MyParcel\Shopware\Pdk\Frontend\FrontendRenderService;
+use MyParcel\Shopware\Pdk\Installer\MigrationService;
 use MyParcel\Shopware\Pdk\Language\LanguageService;
 use MyParcel\Shopware\Pdk\Language\LocaleResolverInterface;
 use MyParcel\Shopware\Pdk\Logger\PdkLogger;
@@ -34,6 +35,7 @@ use MyParcelNL\Pdk\App\Account\Contract\PdkAccountRepositoryInterface;
 use MyParcelNL\Pdk\App\Api\Contract\BackendEndpointServiceInterface;
 use MyParcelNL\Pdk\App\Api\Contract\FrontendEndpointServiceInterface;
 use MyParcelNL\Pdk\App\Cart\Contract\PdkCartRepositoryInterface;
+use MyParcelNL\Pdk\App\Installer\Contract\MigrationServiceInterface;
 use MyParcelNL\Pdk\App\Order\Contract\OrderStatusServiceInterface;
 use MyParcelNL\Pdk\App\Order\Contract\PdkOrderNoteRepositoryInterface;
 use MyParcelNL\Pdk\App\Order\Contract\PdkOrderRepositoryInterface;
@@ -72,6 +74,8 @@ final class PdkBootstrapper extends AbstractPdkBootstrapper
 
     private static ?ShopwareServices $shopwareServices = null;
 
+    private static ?ConfigStorageInterface $configStorage = null;
+
     /**
      * A static seam because the PDK declares boot() final and static, so there is
      * no instance to inject into. Shopware autowires the logger into the caller.
@@ -89,6 +93,18 @@ final class PdkBootstrapper extends AbstractPdkBootstrapper
     public static function setServices(ShopwareServices $services): void
     {
         self::$shopwareServices = $services;
+        self::$configStorage    = $services->configStorage;
+    }
+
+    /**
+     * Hands the PDK its storage on its own, for the plug-in lifecycle. Shopware
+     * does not have the plug-in's services in its container while it installs,
+     * updates or uninstalls, so setServices() cannot run there, and the PDK
+     * installer needs somewhere to read and write the settings.
+     */
+    public static function setConfigStorage(ConfigStorageInterface $storage): void
+    {
+        self::$configStorage = $storage;
     }
 
     /**
@@ -104,10 +120,13 @@ final class PdkBootstrapper extends AbstractPdkBootstrapper
 
     /**
      * @internal Only the PDK container calls this.
+     *
+     * @throws \LogicException when neither setServices() nor setConfigStorage() has run
      */
     public static function getConfigStorage(): ConfigStorageInterface
     {
-        return self::getShopwareServices()->configStorage;
+        return self::$configStorage
+            ?? throw new \LogicException('PdkBootstrapper::setServices() or setConfigStorage() was not called');
     }
 
     /**
@@ -227,8 +246,9 @@ final class PdkBootstrapper extends AbstractPdkBootstrapper
         // A compiled container is built once and cached, so its definitions must
         // not depend on which caller booted first. The Shopware-service entries
         // are therefore always bound, and fail only when something resolves them
-        // without setServices(). MyParcelShopware::update() boots without the
-        // services, but its clearCache() call resolves none of these entries.
+        // without setServices(). The plug-in lifecycle boots without the
+        // services and resolves only the config storage, which setConfigStorage()
+        // supplies, and what the PDK installer reaches through it.
         return [
             // The PDK's own template binds PdkLoggerInterface to the (deprecated)
             // scoped PSR key, so both have to give the same instance. The
@@ -245,9 +265,10 @@ final class PdkBootstrapper extends AbstractPdkBootstrapper
 
             // The PDK's own migrations of plugin data go here, apart from the
             // Shopware migrations in src/Migration (see "Migrations" in CONTRIBUTING.md).
-            // @TODO INT-2154: run the PDK installer from the plugin lifecycle, so the
-            // migrations in this directory run.
+            // The PDK installer finds them by their file name, so the plug-in
+            // registers none of them in MigrationService.
             'migrationDirectory'                        => \_MyParcel\DI\value(rtrim($path, '/') . '/src/Pdk/Migration'),
+            MigrationServiceInterface::class            => \_MyParcel\DI\autowire(MigrationService::class),
 
             // Settings that do nothing in Shopware, so the admin does not show
             // them. The widget has one place, below the shipping methods on the

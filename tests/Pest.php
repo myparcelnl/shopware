@@ -95,3 +95,21 @@ function testMock(\PHPUnit\Framework\TestCase $test, string $class): object
 
     return $create($test, $class);
 }
+
+/**
+ * The named definitions of PdkBootstrapper::getAdditionalConfig(), so a test can
+ * boot the PDK mock with the bindings of the plug-in in place of the mock ones.
+ *
+ * @param  list<string> $keys
+ *
+ * @return array<string, mixed>
+ */
+function pdkBootstrapperDefinitions(array $keys): array
+{
+    $bootstrapper = new \MyParcel\Shopware\Pdk\PdkBootstrapper();
+
+    $definitions = (new ReflectionMethod($bootstrapper, 'getAdditionalConfig'))
+        ->invoke($bootstrapper, 'myparcel', 'MyParcel', '0.0.0-test', dirname(__DIR__), 'https://shop.test');
+
+    return array_intersect_key($definitions, array_flip($keys));
+}
