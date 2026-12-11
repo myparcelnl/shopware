@@ -13,7 +13,7 @@ use MyParcelNL\Pdk\App\Installer\Contract\MigrationServiceInterface;
  * migrationDirectory, so there is nothing to register here. This class replaces
  * the one the PDK binds by default, which carries only the deprecated all(): on
  * that one the installer falls back to the legacy path and logs a deprecation.
- * The two methods below are what it looks for instead.
+ * It looks for getInstallationMigrations() and getUpgradeMigrations() instead.
  */
 final class MigrationService implements MigrationServiceInterface
 {

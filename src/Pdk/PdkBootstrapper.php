@@ -120,6 +120,8 @@ final class PdkBootstrapper extends AbstractPdkBootstrapper
 
     /**
      * @internal Only the PDK container calls this.
+     *
+     * @throws \LogicException when neither setServices() nor setConfigStorage() has run
      */
     public static function getConfigStorage(): ConfigStorageInterface
     {

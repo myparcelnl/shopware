@@ -272,6 +272,11 @@ stores the default settings on a fresh install, records the version it installed
 and runs the PDK migrations that the shop has not had yet. `::uninstall()`
 reverses them, unless the merchant keeps the data.
 
+A PDK migration must leave `myparcel_order_data` and `myparcel_order_shipment`
+alone in its `down()`. `::uninstall()` drops those tables before it reverses the
+migrations, so a `down()` that uses them throws and the steps after it do not
+run.
+
 ## Account from the console
 
 To connect an account in the docker environment, run these commands on the
