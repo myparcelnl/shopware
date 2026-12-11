@@ -115,7 +115,14 @@ it('runs a pdk migration once, however often the plug-in is updated', function (
     expect(MigrationCounter::count())->toBe(1);
 });
 
-it('logs no deprecation about the migration service', function () {
+it('logs no deprecation about the migration service, on install and on update', function () {
+    $repository = Pdk::get(PdkSettingsRepositoryInterface::class);
+
+    Installer::install();
+
+    // A shop with a stored version takes the update path, which is where the
+    // installer asks the migration service for its upgrade migrations.
+    $repository->store(Pdk::get('settingKeyInstalledVersion'), '0.0.0-previous');
     Installer::install();
 
     $deprecations = array_filter(
