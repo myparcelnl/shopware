@@ -21,7 +21,7 @@
   "require-dev": {
     "humbug/php-scoper": "^0.18.0",
     "pestphp/pest": "^3.0.0",
-    "phpstan/phpstan": "^1.10",
+    "phpstan/phpstan": "^2.4",
     "shopware/core": ">=6.7.12.1 <6.8",
     "shopware/storefront": ">=6.7.12.1 <6.8",
     "symfony/asset": "^7.0"
