@@ -17,8 +17,7 @@ use Shopware\Core\System\CustomField\Aggregate\CustomFieldSet\CustomFieldSetColl
  *
  * The plugin lifecycle (install, update, uninstall) runs this, not a PDK
  * migration. The set is Shopware data, the same as the tables of the Shopware
- * migrations in src/Migration, and the plugin does not run the PDK installer yet
- * (INT-2154).
+ * migrations in src/Migration.
  *
  * sync() needs a booted PDK, for the dynamic export* settings.
  */

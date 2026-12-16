@@ -40,22 +40,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * instances apart by type. These tests fail when a parameter is renamed.
  */
 
-/**
- * The definitions of PdkBootstrapper::getAdditionalConfig() that the given
- * entries need.
- *
- * @param  list<string> $keys
- *
- * @return array<string, mixed>
- */
-function bootstrapperDefinitions(array $keys): array
-{
-    $definitions = (new ReflectionMethod(PdkBootstrapper::class, 'getAdditionalConfig'))
-        ->invoke(new PdkBootstrapper(), 'myparcel', 'MyParcel', '0.0.0-test', dirname(__DIR__, 4), 'https://shop.test');
-
-    return array_intersect_key($definitions, array_flip($keys));
-}
-
 beforeEach(function () {
     $this->orders   = FakeEntityRepository::with();
     $this->products = FakeEntityRepository::with();
@@ -77,7 +61,7 @@ beforeEach(function () {
         new FixedCartService()
     ));
 
-    TestPdk::boot(bootstrapperDefinitions([
+    TestPdk::boot(pdkBootstrapperDefinitions([
         PdkOrderRepositoryInterface::class,
         PdkOrderNoteRepositoryInterface::class,
         PdkProductRepositoryInterface::class,
@@ -115,7 +99,7 @@ it('binds the checkout contracts to the shopware implementations', function () {
 });
 
 it('hides the checkout settings that do nothing in shopware, and keeps the ones it reads', function () {
-    TestPdk::boot(bootstrapperDefinitions(['disabledSettings']));
+    TestPdk::boot(pdkBootstrapperDefinitions(['disabledSettings']));
 
     $hidden = Pdk::get('disabledSettings')[CheckoutSettings::ID];
 

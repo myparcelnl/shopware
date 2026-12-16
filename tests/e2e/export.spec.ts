@@ -134,6 +134,23 @@ test.describe.serial('Install, set up, take an order and export it', () => {
     expect(orderId).not.toBe('');
   });
 
+  // The PDK creates concept shipments, and a concept has no barcode until it is
+  // processed. A merchant who wants the label straight away turns this off,
+  // which is the path the export below checks.
+  test('turns off concept shipments', async ({page}) => {
+    await loginToAdmin(page);
+    await page.goto('/admin#/myparcel/settings/index');
+    await expect(page.getByText('Connected to MyParcel')).toBeVisible();
+
+    const toggle = page.locator('[id="myparcelcom-order.conceptShipments__toggle"]');
+
+    await toggle.uncheck({force: true});
+    await page.getByRole('button', {name: 'Save', exact: true}).click();
+
+    await page.reload();
+    await expect(toggle).not.toBeChecked();
+  });
+
   test('exports the order to MyParcel from the order list', async ({page}) => {
     const shipmentPosts = async () =>
       (await getMockRequests()).filter(({method, path}) => method === 'POST' && path === '/shipments');
