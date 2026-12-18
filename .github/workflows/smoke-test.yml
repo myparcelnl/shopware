@@ -3,7 +3,6 @@ name: '💨 Smoke test'
 # Installs the zip of the build workflow on a new shop with the latest
 # Shopware 6.7, and checks that the plug-in boots. Then the E2E tests set up the
 # plug-in, take an order and export it, against a mock of the MyParcel API.
-# bin/smoke-test.sh says why the unit tests cannot run on that version.
 
 on:
   workflow_call:
@@ -23,11 +22,12 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    # Shopware 6.7 supports PHP 8.2 to 8.5. The zip is built on 8.2.
+    # Shopware 6.7 supports PHP 8.2 to 8.5, and the plug-in needs 8.3 or higher.
+    # The zip is built on 8.3.
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.3', '8.4', '8.5']
+        php: ['8.3', '8.4', '8.5']
     steps:
       - uses: actions/checkout@v7
 

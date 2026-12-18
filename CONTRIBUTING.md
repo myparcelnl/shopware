@@ -31,10 +31,10 @@ directory name.
    composer scope
    ```
 
-   The PDK needs Symfony 6 and Shopware 6.7 runs on Symfony 7.4, so the plug-in
-   cannot boot from an unscoped `vendor/`. Run this again after each dependency
-   change. `make scope`, from the root of the docker environment, does the same
-   and clears the Shopware cache.
+   `src/` uses the `_MyParcel`-prefixed classes of the PDK's dependencies, so the
+   plug-in cannot boot from an unscoped `vendor/`. Run this again after each
+   dependency change. `make scope`, from the root of the docker environment, does
+   the same and clears the Shopware cache.
 
 2. Import the translations:
 
@@ -111,13 +111,16 @@ pnpm test:storefront
 - The Shopware versions that the plug-in supports are in two places: in
   `require-dev` of `composer.json` and in `shopwareVersionConstraint` of
   `.shopware-extension.yml`. Change both.
-- The `provide` block in `composer.json` copies the `replace` list of
-  `shopware/core`. Without it, Composer picks Shopware to supply those
-  polyfills, which puts a copy of Shopware in the shipped `vendor/`.
-  `composer scope` stops when that happens. INT-2433 removes the block.
-- The tests and PHPStan run on Shopware 6.7.12. From 6.7.13, Shopware needs
-  `psr/container` 2 and the PDK needs 1, so composer cannot install both.
-  `bin/smoke-test.sh <zip>` installs a release zip on a new shop with the
+- The `php` entry in `require` of `composer.json` is the PHP version that the
+  plug-in supports. Shopware refuses to install, update or activate the plug-in
+  on a lower version. But Shopware loads the plug-in class of every uploaded
+  plug-in on each request, also before the install or the update. On a lower
+  PHP version, `MyParcelShopware` therefore loads no vendor and registers no
+  services or routes. Only an uninstall still loads the vendor and runs the PDK,
+  because Shopware checks nothing before it. For the same reason,
+  `composer.json` turns off Composer's `platform-check`: a failed check in the
+  vendor would stop the whole shop.
+- `bin/smoke-test.sh <zip>` installs a release zip on a new shop with the
   latest Shopware 6.7, and checks that the plug-in boots. Run it on the host:
   it starts its own containers. CI runs it on each pull request.
 
