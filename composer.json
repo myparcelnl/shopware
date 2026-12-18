@@ -12,34 +12,19 @@
     }
   ],
   "require": {
-    "php": ">=8.2",
-    "myparcelnl/pdk": "^5.3.3",
-    "myparcelnl/sdk": "^11.0.0-beta.37@beta",
+    "php": ">=8.3",
+    "myparcelnl/pdk": "6.0.0-beta.1",
+    "myparcelnl/sdk": "^11.4.0",
     "guzzlehttp/guzzle": "^7.5",
     "psr/log": "^1.0.0 || ^2.0.0 || ^3.0.0"
   },
   "require-dev": {
     "humbug/php-scoper": "^0.18.0",
-    "pestphp/pest": "^3.0.0",
-    "phpstan/phpstan": "^1.10",
+    "pestphp/pest": "^4.0.0",
+    "phpstan/phpstan": "^2.0",
     "shopware/core": ">=6.7.12.1 <6.8",
     "shopware/storefront": ">=6.7.12.1 <6.8",
     "symfony/asset": "^7.0"
-  },
-  "provide": {
-    "paragonie/random_compat": ">=2",
-    "symfony/polyfill-ctype": "*",
-    "symfony/polyfill-iconv": "*",
-    "symfony/polyfill-intl-grapheme": "*",
-    "symfony/polyfill-intl-idn": "*",
-    "symfony/polyfill-intl-normalizer": "*",
-    "symfony/polyfill-mbstring": "*",
-    "symfony/polyfill-php72": "*",
-    "symfony/polyfill-php73": "*",
-    "symfony/polyfill-php74": "*",
-    "symfony/polyfill-php80": "*",
-    "symfony/polyfill-php81": "*",
-    "symfony/polyfill-php82": "*"
   },
   "extra": {
     "shopware-plugin-class": "MyParcel\\Shopware\\MyParcelShopware",

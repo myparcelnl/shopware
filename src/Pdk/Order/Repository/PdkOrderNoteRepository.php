@@ -97,7 +97,7 @@ final class PdkOrderNoteRepository extends AbstractPdkOrderNoteRepository
             $notes[] = $note->toStorableArray();
         }
 
-        $this->orderDataWriter->saveNotes($orderId, array_values($notes));
+        $this->orderDataWriter->saveNotes($orderId, $notes);
     }
 
     /**

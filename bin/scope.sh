@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
 # Produces a scoped vendor directory: every third-party dependency gets the
-# _MyParcel prefix so the PDK's Symfony 6 and php-di 6 can coexist with the
-# Symfony 7 runtime Shopware 6.7 ships. Without this the plugin cannot boot.
+# _MyParcel prefix so the PDK's copies of Symfony and php-di can coexist with
+# the ones Shopware 6.7 ships. Without this the plugin cannot boot.
 #
 # Unlike the WooCommerce and PrestaShop plugins, which only scope when building a
 # release, this plugin also has to run scoped locally — hence a command rather
@@ -55,19 +55,6 @@ if [[ -d "${VENDOR_DIR}" ]]; then
   mv "${VENDOR_DIR}" "${BACKUP_DIR}"
 fi
 "${COMPOSER_CMD}" install --no-dev --no-interaction --no-progress
-
-# shopware/core replaces the Symfony polyfills, so Composer can pick it to supply
-# one that a production package needs. That makes Shopware a production package
-# and pulls its whole tree into the shipped vendor: a zip of 38 MB instead of
-# 3 MB. The "provide" block in composer.json keeps it out. The install stays
-# green when a name goes missing from that block, so assert the result here.
-# @TODO INT-2433: drop this check and the "provide" block once the lock can move
-# past shopware/core 6.7.13: from 6.7.14.0 it has no replace list any more.
-if [[ -d "${VENDOR_DIR}/shopware" ]]; then
-  echo "error: vendor/shopware exists, so the production install pulled in Shopware." >&2
-  echo "Compare the \"provide\" block in composer.json with the \"replace\" list of shopware/core." >&2
-  exit 1
-fi
 
 # Installed outside vendor/ because everything in there gets scoped, and a scoped
 # scoper cannot scope. That is also why --no-dev above does not lose it.

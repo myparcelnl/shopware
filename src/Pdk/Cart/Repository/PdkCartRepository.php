@@ -47,7 +47,7 @@ final class PdkCartRepository extends AbstractPdkCartRepository
     /**
      * Returns the cart as a PdkCart. Null gives the cart of the current request.
      *
-     * @param  null|Cart $input
+     * @param  mixed $input a Shopware Cart, or null
      *
      * @throws \InvalidArgumentException for any other input
      */

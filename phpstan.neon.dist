@@ -14,3 +14,9 @@ parameters:
   scanDirectories:
     - vendor
     - .tmp/dev-vendor
+  # php-scoper installs these stubs in the development install. They declare PHP's
+  # own functions with other signatures, such as array_keys() with two required
+  # parameters, and PHPStan would read those instead of its own.
+  excludePaths:
+    analyseAndScan:
+      - .tmp/dev-vendor/jetbrains/phpstorm-stubs

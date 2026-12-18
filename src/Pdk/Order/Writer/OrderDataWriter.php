@@ -60,7 +60,7 @@ final class OrderDataWriter
      * Replaces the stored notes of the order. Creates the row when there is none.
      * Use it after the PDK added, changed or removed a note.
      *
-     * @param  list<array<string, mixed>> $notes PdkOrderNote::toStorableArray() per note
+     * @param  array<int, array<string, mixed>> $notes PdkOrderNote::toStorableArray() per note
      */
     public function saveNotes(string $orderId, array $notes): void
     {

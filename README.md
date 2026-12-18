@@ -13,7 +13,7 @@ which stays available and receives security fixes.
 |          |                               |
 | -------- | ----------------------------- |
 | Shopware | 6.7.12 or a newer 6.7 version |
-| PHP      | 8.2 – 8.5                     |
+| PHP      | 8.3 – 8.5                     |
 
 ## Installation
 

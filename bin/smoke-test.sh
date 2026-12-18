@@ -3,11 +3,6 @@
 # Installs the plug-in zip on a new shop with the latest Shopware 6.7, and
 # checks that the plug-in boots there.
 #
-# The tests and PHPStan run on Shopware 6.7.12: from 6.7.13, Shopware needs
-# psr/container 2, and the PDK needs 1, so composer cannot put both in one
-# install. A shop does not have that conflict, because the zip has a scoped
-# vendor. This test checks the zip itself, on the version a shop gets today.
-#
 # With --e2e, it then connects an account and runs the Playwright tests in
 # tests/e2e against the shop. The account and all calls to the MyParcel API go
 # to the mock in tests/e2e/mock-api. No request goes to a real MyParcel
@@ -17,7 +12,7 @@
 #
 # Environment:
 #   SHOPWARE_VERSION  composer constraint for shopware/production (default ~6.7.0)
-#   PHP_VERSION       PHP version of the image (default 8.2)
+#   PHP_VERSION       PHP version of the image (default 8.3)
 #   SHOP_PORT         port of the shop on 127.0.0.1 (default 8100)
 #   MOCK_PORT         port of the API mock on 127.0.0.1 (default 8443)
 #   KEEP              when set, the containers stay after the script
@@ -45,7 +40,7 @@ SHOPWARE_VERSION="${SHOPWARE_VERSION:-~6.7.0}"
 
 ZIP="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 APP_SECRET="$(openssl rand -hex 32)"
-PHP_VERSION="${PHP_VERSION:-8.2}"
+PHP_VERSION="${PHP_VERSION:-8.3}"
 SHOP_PORT="${SHOP_PORT:-8100}"
 MOCK_PORT="${MOCK_PORT:-8443}"
 # tests/e2e/compose.yaml reads these.
