@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
 # Produces a scoped vendor directory: every third-party dependency gets the
-# _MyParcel prefix so the PDK's copies of Symfony and php-di can coexist with
-# the ones Shopware 6.7 ships. Without this the plugin cannot boot.
+# _MyParcel prefix so the PDK's copies of Symfony and its other dependencies can
+# coexist with the ones Shopware 6.7 ships. Without this the plugin cannot boot.
 #
 # Unlike the WooCommerce and PrestaShop plugins, which only scope when building a
 # release, this plugin also has to run scoped locally — hence a command rather
@@ -98,6 +98,15 @@ echo "==> Dumping autoloader"
 if grep -rq '^namespace Symfony\\Component\\HttpFoundation;' "${VENDOR_DIR}" \
   || ! grep -rq '^namespace _MyParcel\\Symfony\\Component\\HttpFoundation;' "${VENDOR_DIR}"; then
   echo "FAILED: Symfony\\Component\\HttpFoundation is not correctly prefixed" >&2
+  exit 1
+fi
+
+# Shopware loads the plug-in class on each request, also for a plug-in that is
+# not installed or active, and that class loads this vendor. A failed Composer
+# platform check would then stop the whole shop. composer.json turns it off;
+# this catches a step that turns it on again.
+if [[ -e "${VENDOR_DIR}/composer/platform_check.php" ]]; then
+  echo "FAILED: vendor/composer/platform_check.php exists. Keep platform-check off in composer.json." >&2
   exit 1
 fi
 

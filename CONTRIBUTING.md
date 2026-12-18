@@ -111,6 +111,15 @@ pnpm test:storefront
 - The Shopware versions that the plug-in supports are in two places: in
   `require-dev` of `composer.json` and in `shopwareVersionConstraint` of
   `.shopware-extension.yml`. Change both.
+- The `php` entry in `require` of `composer.json` is the PHP version that the
+  plug-in supports. Shopware refuses to install, update or activate the plug-in
+  on a lower version. But Shopware loads the plug-in class of every uploaded
+  plug-in on each request, also before the install or the update. On a lower
+  PHP version, `MyParcelShopware` therefore loads no vendor and registers no
+  services or routes. Only an uninstall still loads the vendor and runs the PDK,
+  because Shopware checks nothing before it. For the same reason,
+  `composer.json` turns off Composer's `platform-check`: a failed check in the
+  vendor would stop the whole shop.
 - `bin/smoke-test.sh <zip>` installs a release zip on a new shop with the
   latest Shopware 6.7, and checks that the plug-in boots. Run it on the host:
   it starts its own containers. CI runs it on each pull request.

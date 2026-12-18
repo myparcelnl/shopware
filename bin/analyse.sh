@@ -14,7 +14,7 @@
 # declare the identically-named ComposerAutoloaderInit* class, and PHP refuses
 # to declare it twice in one process. A separate composer.json/lock in
 # .tmp/tools gets its own hash and its own suffix, and as a side effect keeps
-# .tmp/dev-vendor's unscoped Symfony 6 out of PHPStan's own autoloader
+# .tmp/dev-vendor's unscoped Symfony out of PHPStan's own autoloader
 # entirely, removing a second, unrelated source of confusing findings.
 # .tmp/dev-vendor is not needed here at all any more.
 
