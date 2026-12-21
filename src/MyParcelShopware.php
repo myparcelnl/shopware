@@ -56,9 +56,9 @@ class MyParcelShopware extends Plugin
      * Loads the plugin's own (php-scoper prefixed) vendor directory with the PDK.
      * Shopware only registers the plugin's PSR-4 prefix.
      */
-    public static function loadVendor(): void
+    public static function loadVendor(string $basePath = __DIR__ . '/..'): void
     {
-        $autoloader = dirname(__DIR__) . '/vendor/autoload.php';
+        $autoloader = $basePath . '/vendor/autoload.php';
 
         if (is_file($autoloader)) {
             require_once $autoloader;
@@ -139,7 +139,7 @@ class MyParcelShopware extends Plugin
         // Unlike an install or an update, Shopware runs an uninstall on any PHP
         // version. On a version that the plugin does not support, no request has
         // loaded the vendor yet.
-        self::loadVendor();
+        static::loadVendor($this->getBasePath());
 
         $this->bootPdkForLifecycle($uninstallContext->getCurrentPluginVersion());
 

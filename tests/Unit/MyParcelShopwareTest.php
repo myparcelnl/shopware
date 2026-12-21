@@ -118,9 +118,8 @@ function uninstallContainer(PHPUnit\Framework\TestCase $test, RecordingConnectio
     return $container;
 }
 
-function uninstall(PHPUnit\Framework\TestCase $test, string $root, RecordingConnection $connection): void
+function uninstall(PHPUnit\Framework\TestCase $test, MyParcelShopware $plugin, RecordingConnection $connection): void
 {
-    $plugin = new MyParcelShopware(false, $root);
     $plugin->setContainer(uninstallContainer($test, $connection));
 
     $plugin->uninstall(new UninstallContext(
@@ -164,10 +163,23 @@ it('registers no routes on a PHP version that is too low', function () {
 it('runs the PDK step of the uninstall also on a PHP version that is too low', function () {
     $connection = new RecordingConnection();
 
-    expect(fn () => uninstall($this, unsupportedPhpRoot(), $connection))
+    // Records the root that the uninstall loads the vendor from. The bootstrap
+    // of PHPUnit has already loaded the real vendor, so loading it proves nothing.
+    $plugin = new class(false, unsupportedPhpRoot()) extends MyParcelShopware {
+        /** @var list<string> */
+        public static array $loadedFrom = [];
+
+        public static function loadVendor(string $basePath = __DIR__ . '/..'): void
+        {
+            self::$loadedFrom[] = $basePath;
+        }
+    };
+
+    expect(fn () => uninstall($this, $plugin, $connection))
         ->toThrow(ServiceNotFoundException::class);
 
-    expect(array_column($connection->statements, 'sql'))
+    expect($plugin::$loadedFrom)->toBe([unsupportedPhpRoot()])
+        ->and(array_column($connection->statements, 'sql'))
         ->not->toContain('DELETE FROM system_config WHERE configuration_key LIKE :prefix');
 });
 
