@@ -123,6 +123,7 @@ export const createConfig = (getRequestHeaders: RequestHeadersProvider): InputAd
     // The Meteor status colours in _feedback.scss, not Tailwind colours.
     textColorError: 'mypa-text-critical',
     textColorSuccess: 'mypa-text-positive',
+    visuallyHidden: 'mypa-sr-only',
     whitespaceNoWrap: 'mypa-whitespace-nowrap',
   },
 

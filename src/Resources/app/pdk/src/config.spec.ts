@@ -21,6 +21,11 @@ describe('createConfig', () => {
     expect(cssUtilities?.textColorError).toBe('mypa-text-critical');
   });
 
+  // Without it, the PDK leaves out the street and the postal code of a pickup location in the order list.
+  it('hides text for screen readers with its own class', () => {
+    expect(createConfig(() => ({})).cssUtilities?.visuallyHidden).toBe('mypa-sr-only');
+  });
+
   // Without them, the buttons of a group touch, and the content of a tab sits against its buttons.
   it('gives the button group and the content of a tab their own wrapper', () => {
     const {components} = createConfig(() => ({}));
