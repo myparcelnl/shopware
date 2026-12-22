@@ -1,0 +1,7 @@
+{
+  "name": "myparcelnl/shopware",
+  "version": "1.0.0",
+  "require": {
+    "php": ">=99"
+  }
+}

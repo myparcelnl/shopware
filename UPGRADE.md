@@ -25,7 +25,8 @@ This plug-in does not show them on the orders.
    uninstall it. "Keep user data" keeps its tables and custom fields in the
    database. This plug-in does not use them, so you can remove them when you no
    longer need them.
-3. Update Shopware to 6.7.12 or a newer 6.7 version.
+3. Update Shopware to 6.7.12 or a newer 6.7 version, and PHP to 8.3, 8.4 or
+   8.5.
 4. Install this plug-in. See [Installation](README.md#installation).
 5. Connect your MyParcel account with your API key. See
    [Connecting a MyParcel account](README.md#connecting-a-myparcel-account).

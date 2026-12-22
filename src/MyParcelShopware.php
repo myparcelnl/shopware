@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MyParcel\Shopware;
 
+use Composer\Semver\Semver;
 use Doctrine\DBAL\Connection;
 use Monolog\Handler\RotatingFileHandler;
 use Monolog\Level;
@@ -24,13 +25,7 @@ use Shopware\Core\Framework\Plugin\Context\UpdateContext;
 use Shopware\Core\System\SystemConfig\CachedSystemConfigLoader;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-
-// The plugin ships its own (php-scoper prefixed) vendor directory with the
-// PDK. Shopware only registers the plugin's PSR-4 prefix, so load it here.
-$autoloader = __DIR__ . '/../vendor/autoload.php';
-if (is_file($autoloader)) {
-    require_once $autoloader;
-}
+use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
 class MyParcelShopware extends Plugin
 {
@@ -40,8 +35,48 @@ class MyParcelShopware extends Plugin
      */
     private const LOG_MAX_FILES = 14;
 
+    /**
+     * Checks the PHP version against the php entry in require of composer.json.
+     * Shopware loads this class on each request, also right after an upload and
+     * before its own check, so on a lower version a request loads no vendor and
+     * registers no services or routes.
+     *
+     * @throws RuntimeException when composer.json cannot be read or has no php entry in require
+     */
+    public static function isPhpVersionSupported(string $basePath): bool
+    {
+        // PHP_VERSION can have a suffix, such as 8.3.6-0ubuntu0.24.04.5, that
+        // Semver cannot parse.
+        $phpVersion = sprintf('%d.%d.%d', PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_RELEASE_VERSION);
+
+        return Semver::satisfies($phpVersion, self::readRequiredPhpVersion($basePath));
+    }
+
+    /**
+     * Loads the plugin's own (php-scoper prefixed) vendor directory with the PDK.
+     * Shopware only registers the plugin's PSR-4 prefix.
+     */
+    public static function loadVendor(string $basePath = __DIR__ . '/..'): void
+    {
+        $autoloader = $basePath . '/vendor/autoload.php';
+
+        if (is_file($autoloader)) {
+            require_once $autoloader;
+        }
+    }
+
     public function build(ContainerBuilder $container): void
     {
+        if (!self::isPhpVersionSupported($this->getBasePath())) {
+            error_log(sprintf(
+                'MyParcel: the plugin needs PHP %s and does nothing on PHP %s. Update PHP, then update the plugin.',
+                self::readRequiredPhpVersion($this->getBasePath()),
+                PHP_VERSION
+            ));
+
+            return;
+        }
+
         parent::build($container);
 
         // Registers Resources/config/packages/*.yaml, which declares the
@@ -50,6 +85,15 @@ class MyParcelShopware extends Plugin
         $this->buildDefaultConfig($container);
 
         $container->setParameter('myparcel.plugin_version', $this->readVersion());
+    }
+
+    public function configureRoutes(RoutingConfigurator $routes, string $environment): void
+    {
+        if (!self::isPhpVersionSupported($this->getBasePath())) {
+            return;
+        }
+
+        parent::configureRoutes($routes, $environment);
     }
 
     /**
@@ -92,6 +136,11 @@ class MyParcelShopware extends Plugin
         // settings, so this goes after the steps that do not need them and
         // before the delete below. A migration that throws then leaves the two
         // steps above done and the settings in place, for a second uninstall.
+        // Unlike an install or an update, Shopware runs an uninstall on any PHP
+        // version. On a version that the plugin does not support, no request has
+        // loaded the vendor yet.
+        static::loadVendor($this->getBasePath());
+
         $this->bootPdkForLifecycle($uninstallContext->getCurrentPluginVersion());
 
         Installer::uninstall();
@@ -152,15 +201,40 @@ class MyParcelShopware extends Plugin
      */
     private function readVersion(): string
     {
-        $file     = dirname(__DIR__) . '/composer.json';
+        $version = self::readComposerJson($this->getBasePath())['version'] ?? null;
+
+        if (!is_string($version)) {
+            throw new RuntimeException('Cannot read the plugin version from composer.json');
+        }
+
+        return $version;
+    }
+
+    private static function readRequiredPhpVersion(string $basePath): string
+    {
+        $constraint = self::readComposerJson($basePath)['require']['php'] ?? null;
+
+        if (!is_string($constraint)) {
+            throw new RuntimeException('Cannot read the required PHP version from composer.json');
+        }
+
+        return $constraint;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function readComposerJson(string $basePath): array
+    {
+        $file     = rtrim($basePath, '/') . '/composer.json';
         $contents = is_file($file) ? file_get_contents($file) : false;
         $decoded  = false === $contents ? null : json_decode($contents, true);
 
-        if (!is_array($decoded) || !isset($decoded['version']) || !is_string($decoded['version'])) {
-            throw new RuntimeException(sprintf('Cannot read the plugin version from %s', $file));
+        if (!is_array($decoded)) {
+            throw new RuntimeException(sprintf('Cannot read %s', $file));
         }
 
-        return $decoded['version'];
+        return $decoded;
     }
 
     /**
@@ -207,4 +281,8 @@ class MyParcelShopware extends Plugin
             $this->container->get(Connection::class)
         );
     }
+}
+
+if (MyParcelShopware::isPhpVersionSupported(dirname(__DIR__))) {
+    MyParcelShopware::loadVendor();
 }

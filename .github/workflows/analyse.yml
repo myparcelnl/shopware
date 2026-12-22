@@ -37,7 +37,7 @@ jobs:
         env:
           COMPOSER_IGNORE_PLATFORM_REQ: 'ext-*,lib-*'
         with:
-          php-version: '8.2'
+          php-version: '8.3'
 
       # PHPStan reads the _MyParcel-prefixed classes that src/ names, so the
       # vendor it analyses has to be the scoped one.
