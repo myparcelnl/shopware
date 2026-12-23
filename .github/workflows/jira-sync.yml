@@ -1,0 +1,65 @@
+name: 'Sync review status to Jira'
+
+on:
+  pull_request_review:
+    types:
+      - submitted
+
+  pull_request:
+    types:
+      - review_requested
+
+concurrency:
+  group: '${{ github.workflow }}-${{ github.event.pull_request.number }}'
+
+jobs:
+  sync:
+    # Of the reviews, only a request for changes moves the ticket.
+    # A pull request from a fork gets no secrets, so it cannot reach Jira.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event_name == 'pull_request' || github.event.review.state == 'changes_requested')
+    runs-on: ubuntu-latest
+    # The job only calls Jira, so GITHUB_TOKEN needs no permissions.
+    permissions: {}
+    steps:
+      - name: 'Send the review status to Jira'
+        env:
+          # Passed through the environment, so the text cannot change the script.
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          JIRA_WEBHOOK_URL: ${{ secrets.JIRA_REVIEW_WEBHOOK_URL }}
+          JIRA_WEBHOOK_TOKEN: ${{ secrets.JIRA_REVIEW_WEBHOOK_TOKEN }}
+        run: |
+          # The "Fixes INT-" lines name the tickets of this pull request. A "Refs" line does not.
+          issue_keys=$(printf '%s' "$PR_BODY" | grep -oE '^Fixes INT-[0-9]+' | grep -oE 'INT-[0-9]+' | sort -u || true)
+
+          # A branch is named after its ticket, as in "feat/INT-1234-short-name".
+          if [ -z "$issue_keys" ]; then
+            issue_keys=$(printf '%s' "$PR_BRANCH" | grep -oE 'INT-[0-9]+' | head -n 1 || true)
+          fi
+
+          if [ -z "$issue_keys" ]; then
+            echo 'The pull request names no INT ticket, nothing to sync.'
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = 'pull_request_review' ]; then
+            status='Feedback'
+          else
+            status='Under review'
+          fi
+
+          # The keys hold no spaces, so word splitting gives one argument per key.
+          # shellcheck disable=SC2086
+          payload=$(jq --compact-output --null-input --arg status "$status" \
+            '{issues: $ARGS.positional, status: $status}' --args $issue_keys)
+
+          echo "Asking Jira for the status \"$status\": $payload"
+
+          curl --fail-with-body --silent --show-error \
+            --request POST "$JIRA_WEBHOOK_URL" \
+            --header 'Content-Type: application/json' \
+            --header "X-Automation-Webhook-Token: $JIRA_WEBHOOK_TOKEN" \
+            --data "$payload"
