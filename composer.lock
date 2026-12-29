@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7b2f4859d026c366813f902eb34bc6d9",
+    "content-hash": "bf2d2bb4e5799569aedb10b60ed8a7c6",
     "packages": [
         {
             "name": "fruitcake/php-cors",
@@ -3229,28 +3229,29 @@
         },
         {
             "name": "fidry/filesystem",
-            "version": "1.3.0",
+            "version": "2.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/theofidry/filesystem.git",
-                "reference": "d0d9e8dfa43f7663da153c306b0d5bc24846ad8e"
+                "reference": "7fc7273d5e206d5ee6ca4e71b1d76c5d4b48d6a8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/theofidry/filesystem/zipball/d0d9e8dfa43f7663da153c306b0d5bc24846ad8e",
-                "reference": "d0d9e8dfa43f7663da153c306b0d5bc24846ad8e",
+                "url": "https://api.github.com/repos/theofidry/filesystem/zipball/7fc7273d5e206d5ee6ca4e71b1d76c5d4b48d6a8",
+                "reference": "7fc7273d5e206d5ee6ca4e71b1d76c5d4b48d6a8",
                 "shasum": ""
             },
             "require": {
-                "php": "^8.3",
-                "symfony/filesystem": "^6.4 || ^7.0"
+                "ext-mbstring": "*",
+                "php": "^8.2",
+                "symfony/filesystem": "^6.4 || ^7.0 || ^8.0",
+                "symfony/finder": "^6.4 || ^7.0 || ^8.0"
             },
             "require-dev": {
                 "bamarni/composer-bin-plugin": "^1.4",
                 "ergebnis/composer-normalize": "^2.28",
                 "infection/infection": ">=0.26",
-                "phpunit/phpunit": "^12",
-                "symfony/finder": "^6.4 || ^7.0"
+                "phpunit/phpunit": "^11 || ^12"
             },
             "type": "library",
             "extra": {
@@ -3283,7 +3284,7 @@
             ],
             "support": {
                 "issues": "https://github.com/theofidry/filesystem/issues",
-                "source": "https://github.com/theofidry/filesystem/tree/1.3.0"
+                "source": "https://github.com/theofidry/filesystem/tree/2.0.1"
             },
             "funding": [
                 {
@@ -3291,7 +3292,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2025-02-13T23:05:19+00:00"
+            "time": "2026-09-26T13:03:01+00:00"
         },
         {
             "name": "filp/whoops",
@@ -3704,30 +3705,31 @@
         },
         {
             "name": "humbug/php-scoper",
-            "version": "0.18.20",
+            "version": "0.19.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/humbug/php-scoper.git",
-                "reference": "f1991b803eb84b534b8b2aa1b477c170d1b611e1"
+                "reference": "2b01f01c3ea1b0129d58f339ddf2b36d6487f72d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/humbug/php-scoper/zipball/f1991b803eb84b534b8b2aa1b477c170d1b611e1",
-                "reference": "f1991b803eb84b534b8b2aa1b477c170d1b611e1",
+                "url": "https://api.github.com/repos/humbug/php-scoper/zipball/2b01f01c3ea1b0129d58f339ddf2b36d6487f72d",
+                "reference": "2b01f01c3ea1b0129d58f339ddf2b36d6487f72d",
                 "shasum": ""
             },
             "require": {
-                "fidry/console": "^0.6.10",
-                "fidry/filesystem": "^1.1",
+                "fidry/console": "^0.6.11",
+                "fidry/filesystem": "^1.1 || ^2.0",
                 "jetbrains/phpstorm-stubs": "^2026.2",
                 "nikic/php-parser": "^5.0",
                 "php": "^8.2",
-                "symfony/console": "^6.4 || ^7.4",
-                "symfony/filesystem": "^6.4 || ^7.4",
-                "symfony/finder": "^6.4 || ^7.4",
+                "psr/log": "^2.0 || ^3.0",
+                "symfony/console": "^6.4 || ^7.4 || ^8.2",
+                "symfony/filesystem": "^6.4 || ^7.4 || ^8.2",
+                "symfony/finder": "^6.4 || ^7.4 || ^8.2",
                 "symfony/polyfill-iconv": "^1.33",
                 "symfony/polyfill-mbstring": "^1.33",
-                "symfony/var-dumper": "^7.1",
+                "symfony/var-dumper": "^6.4 || ^7.4 || ^8.2",
                 "thecodingmachine/safe": "^3.0"
             },
             "require-dev": {
@@ -3736,8 +3738,9 @@
                 "fidry/makefile": "^1.0",
                 "humbug/box": "^4.6.2",
                 "phpspec/prophecy-phpunit": "^2.0",
-                "phpunit/phpunit": "^10.0 || ^11.0",
-                "symfony/yaml": "^6.4 || ^7.4"
+                "phpunit/phpunit": "^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "symfony/process": "^6.4 || ^7.4 || ^8.2",
+                "symfony/yaml": "^6.4 || ^7.4 || ^8.2"
             },
             "bin": [
                 "bin/php-scoper"
@@ -3753,9 +3756,6 @@
                 }
             },
             "autoload": {
-                "files": [
-                    "src/functions.php"
-                ],
                 "psr-4": {
                     "Humbug\\PhpScoper\\": "src/"
                 },
@@ -3784,9 +3784,9 @@
             "description": "Prefixes all PHP namespaces in a file or directory.",
             "support": {
                 "issues": "https://github.com/humbug/php-scoper/issues",
-                "source": "https://github.com/humbug/php-scoper/tree/0.18.20"
+                "source": "https://github.com/humbug/php-scoper/tree/0.19.0"
             },
-            "time": "2026-10-08T08:21:05+00:00"
+            "time": "2026-12-11T19:03:59+00:00"
         },
         {
             "name": "jean85/pretty-package-versions",
@@ -6851,11 +6851,11 @@
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.4.0",
+            "version": "2.4.1",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/ea68c21b4f16a6969196a8c663dcf58e7bae5504",
-                "reference": "ea68c21b4f16a6969196a8c663dcf58e7bae5504",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/bbf7021779e4d878e07921175373886dc8464944",
+                "reference": "bbf7021779e4d878e07921175373886dc8464944",
                 "shasum": ""
             },
             "require": {
@@ -6911,7 +6911,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T09:27:29+00:00"
+            "time": "2026-12-21T22:18:31+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
